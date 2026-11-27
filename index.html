@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#474747" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>脚本帳</title>
+    <script type="module" crossorigin src="./script-editor-CNbj6tnA.js"></script>
+    <link rel="stylesheet" crossorigin href="./script-editor-OccWnjr1.css">
+  </head>
+  <body>
+    <div class="editor-shell">
+      <header class="editor-header">
+        <div class="header-inner">
+          <h1>脚本帳</h1>
+          <select id="work-select" aria-label="作品" disabled></select>
+          <button id="work-menu" type="button" disabled>作品管理</button>
+          <button id="settings-open" type="button" disabled>設定</button>
+        </div>
+        <div class="local-storage">
+          <div class="storage-line">
+            <p id="storage-state" role="status">端末のデータを確認中…</p>
+            <button id="storage-retry" type="button" hidden>保存を再試行</button>
+          </div>
+          <p id="storage-protection" role="status" hidden></p>
+        </div>
+        <div id="home-guide" class="home-guide" hidden>
+          <p>iPhoneでは、Safariの「共有」から「ホーム画面に追加」を選んでください。「ウェブアプリとして開く」が表示されたらオンにし、「追加」を押してホーム画面から開きます。</p>
+          <button id="home-guide-close" type="button">閉じる</button>
+        </div>
+        <nav id="face-switch" class="view-switch" aria-label="画面の切り替え" hidden>
+          <button id="script-face-button" type="button" aria-pressed="true">脚本面</button>
+          <button id="name-face-button" type="button" aria-pressed="false" disabled>ネーム面</button>
+        </nav>
+      </header>
+
+      <main id="script-scroll" class="script-scroll" aria-label="脚本面">
+        <div id="page-list" class="page-list"></div>
+        <div id="empty-state" class="empty-state">
+          <button id="empty-action" type="button" disabled>作品を作成</button>
+        </div>
+      </main>
+
+      <main id="name-face" class="name-face" aria-label="ネーム面" hidden>
+        <nav id="name-pages" class="name-pages" aria-label="ネーム面のページ"></nav>
+        <div id="name-stage" class="name-stage">
+          <div id="name-paper" class="name-paper">
+            <canvas id="name-canvas" width="1" height="1" aria-label="フキダシを配置する用紙"></canvas>
+            <div id="name-controls" class="name-controls" aria-label="フキダシの操作" hidden>
+              <button id="balloon-smaller" type="button" aria-label="フキダシを小さくする">−</button>
+              <button id="balloon-larger" type="button" aria-label="フキダシを大きくする">＋</button>
+              <button id="balloon-shape" type="button" aria-label="形状を切り替える"></button>
+            </div>
+          </div>
+          <p id="name-canvas-error" role="alert" hidden>このブラウザではネーム面を表示できません。</p>
+        </div>
+      </main>
+
+      <footer id="editor-toolbar" class="editor-toolbar" aria-label="脚本の操作" hidden>
+        <div class="toolbar-inner">
+          <div class="toolbar-heading">
+            <span id="active-label"></span>
+            <span id="editor-status" role="status" aria-live="polite"></span>
+          </div>
+          <div id="field-tools" class="button-row" aria-label="欄の種別">
+            <button type="button" data-kind="serif" aria-pressed="false">台詞</button>
+            <button type="button" data-kind="monologue" aria-pressed="false">モノローグ</button>
+            <button type="button" data-kind="narration" aria-pressed="false">ナレーション</button>
+          </div>
+          <div id="boundary-tools" class="button-row" aria-label="境界線の操作" hidden>
+            <button id="boundary-up" type="button" aria-label="境界線を上へ">▲</button>
+            <button id="boundary-down" type="button" aria-label="境界線を下へ">▼</button>
+            <button id="boundary-delete" type="button" aria-label="境界線を削除">削除</button>
+          </div>
+          <div class="button-row">
+            <button id="split-panel" type="button">コマを区切る</button>
+            <button id="copy-page" type="button">台詞をコピー</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <dialog id="work-dialog" aria-labelledby="work-dialog-title">
+      <h2 id="work-dialog-title">作品管理</h2>
+      <div class="dialog-actions">
+        <button id="work-create" type="button">作品を作成</button>
+        <button id="work-rename" type="button">名前を変更</button>
+        <button id="work-delete" class="destructive" type="button">作品を削除</button>
+        <button id="script-export" type="button" disabled>.txtで書き出す</button>
+        <button id="script-import" type="button">.txtから読み込む</button>
+        <input id="script-file" type="file" accept=".txt,text/plain" hidden />
+      </div>
+      <p class="file-help">.txtで持ち出せるのは脚本です。読み込みは別の作品として追加します。</p>
+      <p id="file-status" role="status" hidden></p>
+      <form method="dialog"><button type="submit">閉じる</button></form>
+    </dialog>
+
+    <dialog id="name-dialog" aria-labelledby="name-title">
+      <form id="name-form">
+        <h2 id="name-title"></h2>
+        <label>作品名 <input id="work-name" type="text" required /></label>
+        <div class="button-row">
+          <button type="submit" id="name-save"></button>
+          <button type="button" id="name-cancel">キャンセル</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="page-dialog" aria-labelledby="page-dialog-title">
+      <h2 id="page-dialog-title">ページ操作</h2>
+      <div class="dialog-actions">
+        <button id="page-add" type="button">次にページを追加</button>
+        <button id="page-up" type="button">ページを上へ</button>
+        <button id="page-down" type="button">ページを下へ</button>
+        <button id="page-delete" class="destructive" type="button">ページを削除</button>
+      </div>
+      <form method="dialog"><button type="submit">閉じる</button></form>
+    </dialog>
+
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <form id="settings-form">
+        <h2 id="settings-title">設定</h2>
+        <label>1ページのフキダシ数 <input id="limit-balloons" type="number" inputmode="numeric" min="1" step="1" required /></label>
+        <label>1行の字数 <input id="limit-characters" type="number" inputmode="numeric" min="1" step="1" required /></label>
+        <label>1フキダシの行数 <input id="limit-lines" type="number" inputmode="numeric" min="1" step="1" required /></label>
+        <label class="checkbox-label"><input id="copy-empty" type="checkbox" /> 台詞コピーに空欄も含める</label>
+        <label>用紙色
+          <select id="name-paper-color">
+            <option value="#FFFFFF">白</option>
+            <option value="#EBE3CC">生成り（#EBE3CC）</option>
+          </select>
+        </label>
+        <label class="checkbox-label"><input id="swap-guide-sides" type="checkbox" /> 基本枠の左右を入れ替える</label>
+        <div class="button-row">
+          <button type="submit">設定を適用</button>
+          <button id="settings-cancel" type="button">キャンセル</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
