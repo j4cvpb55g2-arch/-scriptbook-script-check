@@ -8,15 +8,18 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>脚本帳</title>
-    <script type="module" crossorigin src="./script-editor-BoC2qYyE.js"></script>
-    <link rel="stylesheet" crossorigin href="./script-editor-CCKc5vDC.css">
+    <script type="module" crossorigin src="./script-editor-CLCQEWLJ.js"></script>
+    <link rel="stylesheet" crossorigin href="./script-editor-6GVu4CgQ.css">
   </head>
   <body>
     <div id="editor-shell" class="editor-shell">
       <header class="editor-header">
         <div class="header-inner">
           <h1>脚本帳</h1>
-          <select id="work-select" aria-label="作品" disabled></select>
+          <nav id="face-switch" class="view-switch" aria-label="画面の切り替え" hidden>
+            <button id="script-face-button" type="button" aria-pressed="true">脚本面</button>
+            <button id="name-face-button" type="button" aria-pressed="false" disabled>ネーム面</button>
+          </nav>
           <button id="work-menu" type="button" disabled>作品管理</button>
           <button id="settings-open" type="button" disabled>設定</button>
         </div>
@@ -31,10 +34,6 @@
           <p>iPhoneでは、Safariの「共有」から「ホーム画面に追加」を選んでください。「ウェブアプリとして開く」が表示されたらオンにし、「追加」を押してホーム画面から開きます。</p>
           <button id="home-guide-close" type="button">閉じる</button>
         </div>
-        <nav id="face-switch" class="view-switch" aria-label="画面の切り替え" hidden>
-          <button id="script-face-button" type="button" aria-pressed="true">脚本面</button>
-          <button id="name-face-button" type="button" aria-pressed="false" disabled>ネーム面</button>
-        </nav>
       </header>
 
       <main id="script-scroll" class="script-scroll" aria-label="脚本面">
@@ -61,30 +60,26 @@
 
       <footer id="editor-toolbar" class="editor-toolbar" aria-label="脚本の操作" hidden>
         <div class="toolbar-inner">
-          <div class="toolbar-heading">
-            <span id="active-label"></span>
-            <span id="editor-status" role="status" aria-live="polite"></span>
-          </div>
-          <div id="field-tools" class="button-row" aria-label="欄の種別">
+          <div id="field-tools" class="button-row" aria-label="欄の操作">
             <button type="button" data-kind="serif" aria-pressed="false">台詞</button>
-            <button type="button" data-kind="monologue" aria-pressed="false">モノローグ</button>
-            <button type="button" data-kind="narration" aria-pressed="false">ナレーション</button>
+            <button type="button" data-kind="monologue" aria-label="モノローグ" aria-pressed="false">モノ</button>
+            <button type="button" data-kind="narration" aria-label="ナレーション" aria-pressed="false">ナレ</button>
+            <button id="split-panel" type="button">コマを区切る</button>
           </div>
           <div id="boundary-tools" class="button-row" aria-label="境界線の操作" hidden>
             <button id="boundary-up" type="button" aria-label="境界線を上へ">▲</button>
             <button id="boundary-down" type="button" aria-label="境界線を下へ">▼</button>
             <button id="boundary-delete" type="button" aria-label="境界線を削除">削除</button>
           </div>
-          <div class="button-row">
-            <button id="split-panel" type="button">コマを区切る</button>
-            <button id="copy-page" type="button">台詞をコピー</button>
-          </div>
+          <button id="copy-page" type="button" hidden>台詞をコピー</button>
+          <span id="editor-status" role="status" class="visually-hidden"></span>
         </div>
       </footer>
     </div>
 
     <dialog id="work-dialog" aria-labelledby="work-dialog-title">
       <h2 id="work-dialog-title">作品管理</h2>
+      <label>作品の切替 <select id="work-select" disabled></select></label>
       <div class="dialog-actions">
         <button id="work-create" type="button">作品を作成</button>
         <button id="work-rename" type="button">名前を変更</button>
