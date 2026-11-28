@@ -8,8 +8,8 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>脚本帳</title>
-    <script type="module" crossorigin src="./script-editor-B5ZfI0fY.js"></script>
-    <link rel="stylesheet" crossorigin href="./script-editor-DXZYEEXY.css">
+    <script type="module" crossorigin src="./script-editor-Bs52V1iV.js"></script>
+    <link rel="stylesheet" crossorigin href="./script-editor-CAz0pXGF.css">
   </head>
   <body>
     <div id="editor-shell" class="editor-shell">
@@ -69,11 +69,11 @@
 
       <footer id="editor-toolbar" class="editor-toolbar" aria-label="脚本の操作" hidden>
         <div class="toolbar-inner">
-          <div id="field-tools" class="button-row" aria-label="欄の操作">
-            <button type="button" data-kind="serif" aria-pressed="false">台詞</button>
-            <button type="button" data-kind="monologue" aria-pressed="false">モノ</button>
-            <button type="button" data-kind="narration" aria-label="ナレーション" aria-pressed="false">ナレ</button>
-            <button id="split-panel" type="button">コマを区切る</button>
+          <span id="held-content" role="status" hidden></span>
+          <div id="edit-tools" class="button-row" aria-label="編集の操作">
+            <button id="edit-undo" type="button" disabled>取り消し</button>
+            <button id="edit-redo" type="button" disabled>やり直し</button>
+            <button id="edit-clip" type="button" data-flick aria-label="切取・複写・貼付" disabled>✂︎</button>
           </div>
           <div id="boundary-tools" class="button-row" aria-label="境界線の操作" hidden>
             <button id="boundary-up" type="button" aria-label="境界線を上へ">▲</button>
@@ -85,6 +85,8 @@
         </div>
       </footer>
     </div>
+
+    <div id="flick-guide" aria-hidden="true" hidden></div>
 
     <dialog id="work-dialog" aria-labelledby="work-dialog-title">
       <h2 id="work-dialog-title">作品管理</h2>
