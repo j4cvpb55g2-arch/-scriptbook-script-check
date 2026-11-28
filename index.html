@@ -8,24 +8,33 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>脚本帳</title>
-    <script type="module" crossorigin src="./script-editor-CLCQEWLJ.js"></script>
-    <link rel="stylesheet" crossorigin href="./script-editor-6GVu4CgQ.css">
+    <script type="module" crossorigin src="./script-editor-B5ZfI0fY.js"></script>
+    <link rel="stylesheet" crossorigin href="./script-editor-DXZYEEXY.css">
   </head>
   <body>
     <div id="editor-shell" class="editor-shell">
       <header class="editor-header">
         <div class="header-inner">
-          <h1>脚本帳</h1>
+          <div class="work-heading">
+            <h1>
+              <button id="work-menu" type="button" aria-haspopup="dialog" aria-describedby="storage-state" disabled>
+                <span id="current-work-name">作品なし</span>
+                <span class="visually-hidden"> 作品管理</span>
+              </button>
+            </h1>
+            <span id="storage-indicator" class="storage-indicator" data-state="restoring" role="status">
+              <span id="storage-state" class="visually-hidden">端末のデータを確認中…</span>
+            </span>
+          </div>
           <nav id="face-switch" class="view-switch" aria-label="画面の切り替え" hidden>
             <button id="script-face-button" type="button" aria-pressed="true">脚本面</button>
             <button id="name-face-button" type="button" aria-pressed="false" disabled>ネーム面</button>
           </nav>
-          <button id="work-menu" type="button" disabled>作品管理</button>
           <button id="settings-open" type="button" disabled>設定</button>
         </div>
         <div class="local-storage">
-          <div class="storage-line">
-            <p id="storage-state" role="status">端末のデータを確認中…</p>
+          <div id="storage-error-line" class="storage-line" hidden>
+            <p id="storage-error" class="storage-error" role="alert"></p>
             <button id="storage-retry" type="button" hidden>保存を再試行</button>
           </div>
           <p id="storage-protection" role="status" hidden></p>
@@ -62,7 +71,7 @@
         <div class="toolbar-inner">
           <div id="field-tools" class="button-row" aria-label="欄の操作">
             <button type="button" data-kind="serif" aria-pressed="false">台詞</button>
-            <button type="button" data-kind="monologue" aria-label="モノローグ" aria-pressed="false">モノ</button>
+            <button type="button" data-kind="monologue" aria-pressed="false">モノ</button>
             <button type="button" data-kind="narration" aria-label="ナレーション" aria-pressed="false">ナレ</button>
             <button id="split-panel" type="button">コマを区切る</button>
           </div>
