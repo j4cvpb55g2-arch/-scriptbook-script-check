@@ -8,8 +8,8 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>脚本帳</title>
-    <script type="module" crossorigin src="./script-editor-DD5MImOB.js"></script>
-    <link rel="stylesheet" crossorigin href="./script-editor-M1hpL9h8.css">
+    <script type="module" crossorigin src="./script-editor-CH2Gwuhw.js"></script>
+    <link rel="stylesheet" crossorigin href="./script-editor-i7g9_NhH.css">
   </head>
   <body>
     <div id="editor-shell" class="editor-shell">
@@ -123,6 +123,20 @@
         <button id="page-delete" class="destructive" type="button">ページを削除</button>
       </div>
       <form method="dialog"><button type="submit">閉じる</button></form>
+    </dialog>
+
+    <dialog id="memo-range-dialog" aria-labelledby="memo-range-title">
+      <h2 id="memo-range-title">範囲</h2>
+      <form id="memo-range-form">
+        <fieldset id="memo-range-choices" class="range-choices">
+          <legend class="visually-hidden">カメラの範囲</legend>
+        </fieldset>
+        <label>補足 <input id="memo-range-supplement" type="text" autocomplete="off" /></label>
+        <div class="button-row">
+          <button type="submit">適用</button>
+          <button id="memo-range-cancel" type="button">キャンセル</button>
+        </div>
+      </form>
     </dialog>
 
     <dialog id="settings-dialog" aria-labelledby="settings-title">
