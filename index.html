@@ -8,8 +8,8 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>脚本帳</title>
-    <script type="module" crossorigin src="./script-editor-ChEbxh-x.js"></script>
-    <link rel="stylesheet" crossorigin href="./script-editor-A7pzk_hm.css">
+    <script type="module" crossorigin src="./script-editor-CFWTPaqx.js"></script>
+    <link rel="stylesheet" crossorigin href="./script-editor-jQVPEnMW.css">
   </head>
   <body>
     <div id="editor-shell" class="editor-shell">
@@ -96,7 +96,10 @@
     <dialog id="character-dialog" aria-labelledby="character-title">
       <form id="character-form">
         <h2 id="character-title">話者の設定</h2>
-        <label>登録済みの話者 <select id="character-list"></select></label>
+        <div class="character-registration">
+          <label>登録済みの話者 <select id="character-list"></select></label>
+          <button id="character-delete" class="destructive" type="button" hidden>削除</button>
+        </div>
         <label>キャラクター名 <input id="character-name" type="text" autocomplete="off" required /></label>
         <label>略称（任意） <input id="character-abbreviation" type="text" autocomplete="off" /></label>
         <label>表示位置
@@ -106,6 +109,15 @@
             <option value="right">右</option>
           </select>
         </label>
+        <fieldset class="character-palette">
+          <legend>丸札の背景色</legend>
+          <div id="character-colors" class="character-colors">
+            <label class="character-color-choice character-color-default">
+              <input class="visually-hidden" type="radio" name="character-color" value="" checked />
+              <span>既定の灰色</span>
+            </label>
+          </div>
+        </fieldset>
         <div class="button-row">
           <button id="character-save" type="submit">保存</button>
           <button id="character-cancel" type="button">キャンセル</button>
