@@ -8,8 +8,8 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>脚本帳</title>
-    <script type="module" crossorigin src="./script-editor-CFWTPaqx.js"></script>
-    <link rel="stylesheet" crossorigin href="./script-editor-jQVPEnMW.css">
+    <script type="module" crossorigin src="./script-editor-BXWYkLhy.js"></script>
+    <link rel="stylesheet" crossorigin href="./script-editor-BCxmdrmP.css">
   </head>
   <body>
     <div id="editor-shell" class="editor-shell">
@@ -61,15 +61,12 @@
       <main id="name-face" class="name-face" aria-label="ネーム面" hidden>
         <nav id="name-pages" class="name-pages" aria-label="ネーム面のページ"></nav>
         <div id="name-stage" class="name-stage">
-          <div id="name-paper" class="name-paper">
-            <canvas id="name-canvas" width="1" height="1" aria-label="フキダシを配置する用紙"></canvas>
-            <div id="name-controls" class="name-controls" aria-label="フキダシの操作" hidden>
-              <button id="balloon-smaller" type="button" aria-label="フキダシを小さくする">−</button>
-              <button id="balloon-larger" type="button" aria-label="フキダシを大きくする">＋</button>
-              <button id="balloon-shape" type="button" aria-label="形状を切り替える"></button>
-            </div>
-          </div>
-          <p id="name-canvas-error" role="alert" hidden>このブラウザではネーム面を表示できません。</p>
+          <img id="name-image-preview" alt="" hidden />
+          <button id="name-image-add" type="button" aria-haspopup="dialog" hidden>画像を貼る</button>
+        </div>
+        <div id="name-image-actions" class="name-image-actions" hidden>
+          <p id="name-image-status" role="status" hidden></p>
+          <button id="name-image-replace" type="button" aria-haspopup="dialog" hidden>差し替え</button>
         </div>
       </main>
 
@@ -92,6 +89,17 @@
     </div>
 
     <div id="flick-guide" aria-hidden="true" hidden></div>
+
+    <dialog id="name-image-dialog" aria-labelledby="name-image-title">
+      <h2 id="name-image-title">画像を貼る</h2>
+      <div class="dialog-actions">
+        <button id="name-image-paste" type="button" hidden>クリップボードから貼る</button>
+        <button id="name-image-choose" type="button">写真／ファイルから選ぶ</button>
+        <input id="name-image-file" type="file" accept="image/*" hidden />
+      </div>
+      <p id="name-image-feedback" aria-live="polite" hidden></p>
+      <form method="dialog"><button id="name-image-close" type="submit">閉じる</button></form>
+    </dialog>
 
     <dialog id="character-dialog" aria-labelledby="character-title">
       <form id="character-form">
