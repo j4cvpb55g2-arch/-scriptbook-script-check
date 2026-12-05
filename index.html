@@ -8,8 +8,8 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>脚本帳</title>
-    <script type="module" crossorigin src="./script-editor-BXWYkLhy.js"></script>
-    <link rel="stylesheet" crossorigin href="./script-editor-BCxmdrmP.css">
+    <script type="module" crossorigin src="./script-editor-DNtbIWoI.js"></script>
+    <link rel="stylesheet" crossorigin href="./script-editor-DoJi6ZNR.css">
   </head>
   <body>
     <div id="editor-shell" class="editor-shell">
@@ -59,10 +59,14 @@
       </main>
 
       <main id="name-face" class="name-face" aria-label="ネーム面" hidden>
-        <nav id="name-pages" class="name-pages" aria-label="ネーム面のページ"></nav>
+        <nav id="name-pages" class="name-pages" dir="rtl" aria-label="ネーム面のページ"></nav>
         <div id="name-stage" class="name-stage">
-          <img id="name-image-preview" alt="" hidden />
-          <button id="name-image-add" type="button" aria-haspopup="dialog" hidden>画像を貼る</button>
+          <div id="name-paper" class="name-paper">
+            <div class="name-image-area">
+              <img id="name-image-preview" alt="" hidden />
+              <button id="name-image-add" type="button" aria-haspopup="dialog" hidden>画像を貼る</button>
+            </div>
+          </div>
         </div>
         <div id="name-image-actions" class="name-image-actions" hidden>
           <p id="name-image-status" role="status" hidden></p>
