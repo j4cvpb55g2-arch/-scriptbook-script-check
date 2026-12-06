@@ -8,11 +8,11 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>脚本帳</title>
-    <script type="module" crossorigin src="./script-editor-D9pvT56N.js"></script>
-    <link rel="stylesheet" crossorigin href="./script-editor-DsmkLVHV.css">
+    <script type="module" crossorigin src="./script-editor-BvobPDJs.js"></script>
+    <link rel="stylesheet" crossorigin href="./script-editor-CidCp_vD.css">
   </head>
   <body>
-    <div id="editor-shell" class="editor-shell">
+    <div id="editor-shell" class="editor-shell" data-script-mode="line">
       <header class="editor-header">
         <div class="header-inner">
           <div class="work-heading">
@@ -32,12 +32,11 @@
           </nav>
           <button id="settings-open" type="button" disabled>設定</button>
         </div>
-        <nav id="script-display-options" class="script-display-options" aria-label="脚本の表示" hidden>
-          <button id="display-normal" type="button" aria-pressed="true">通常</button>
-          <button id="display-line" type="button" aria-pressed="false">LINE</button>
-          <button id="display-memos" type="button" aria-pressed="true" hidden>メモ ON</button>
-          <button id="line-characters" type="button" aria-haspopup="dialog" hidden>話者</button>
-        </nav>
+        <div id="script-display-options" class="script-display-options" hidden>
+          <nav id="script-pages" class="script-pages" aria-label="脚本のページ"></nav>
+          <button id="display-memos" type="button" aria-pressed="true">メモ ON</button>
+          <button id="line-characters" type="button" aria-haspopup="dialog">話者</button>
+        </div>
         <div class="local-storage">
           <div id="storage-error-line" class="storage-line" hidden>
             <p id="storage-error" class="storage-error" role="alert"></p>
