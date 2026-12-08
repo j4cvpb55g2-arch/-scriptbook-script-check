@@ -1,0 +1,263 @@
+#koma-panel-picker {
+  --picker-background: #171e23;
+  --picker-surface: #232d34;
+  --picker-border: #3d4b55;
+  --picker-text: #eef2ef;
+  --picker-muted: #b6c4c9;
+  --picker-selected: #f5c778;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.65rem, env(safe-area-inset-right))
+    max(0.45rem, env(safe-area-inset-bottom)) max(0.65rem, env(safe-area-inset-left));
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  color: var(--picker-text);
+  background: var(--picker-background);
+  font: 0.875rem/1.28 system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+
+#koma-panel-picker:not([open]),
+#koma-panel-picker [hidden] {
+  display: none !important;
+}
+
+#koma-panel-picker *,
+#koma-panel-picker *::before {
+  box-sizing: border-box;
+}
+
+#koma-panel-picker button,
+#koma-panel-picker input {
+  min-width: 0;
+  margin: 0;
+  padding: 0.28rem 0.5rem;
+  border: 1px solid var(--picker-border);
+  border-radius: 0.45rem;
+  background: var(--picker-surface);
+  color: inherit;
+  font: inherit;
+}
+
+#koma-panel-picker button {
+  min-height: 2.55rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#koma-panel-picker button:disabled { opacity: 0.48; }
+
+#koma-panel-picker :focus-visible {
+  outline: 2px solid var(--picker-selected);
+  outline-offset: 2px;
+}
+
+#koma-panel-picker .picker-header,
+#koma-panel-picker .picker-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+#koma-panel-picker .picker-header { flex: none; }
+
+#koma-panel-picker h1 {
+  margin: 0;
+  font-size: 1.18rem;
+  line-height: 1.15;
+}
+
+#koma-panel-picker p {
+  margin: 0;
+  color: var(--picker-muted);
+}
+
+#koma-panel-picker #picker-page {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+}
+
+#koma-panel-picker .picker-stage {
+  position: relative;
+  display: grid;
+  flex: 1 0 8rem;
+  min-height: 8rem;
+  min-width: 0;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--picker-border);
+  border-radius: 0.55rem;
+  background: #0f1518;
+}
+
+#koma-panel-picker .picker-image-box {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#koma-panel-picker .picker-image-box img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: white;
+  pointer-events: none;
+}
+
+#koma-panel-picker .picker-fitting { touch-action: none; }
+
+#koma-panel-picker .picker-candidates {
+  position: absolute;
+  inset: 0;
+}
+
+#koma-panel-picker .picker-candidate {
+  position: absolute;
+  display: grid;
+  min-height: 0;
+  place-items: start;
+  padding: 0.12rem;
+  border: 1px solid #b1d4d9;
+  border-radius: 1px;
+  background: rgba(29, 107, 128, 0.10);
+  color: #fbffff;
+  font-size: 0.68rem;
+  font-weight: 720;
+  text-indent: 0.25rem;
+  text-shadow: 0 1px 2px #142529, 0 0 4px #142529, 1px 1px #142529;
+}
+
+#koma-panel-picker .picker-candidate[aria-pressed='true'] {
+  z-index: 1;
+  outline: 2px solid var(--picker-selected);
+  outline-offset: -1px;
+  background: rgba(255, 183, 65, 0.15);
+}
+
+#koma-panel-picker .picker-manual-frame {
+  position: absolute;
+  border: 2px solid var(--picker-selected);
+  background: rgba(255, 183, 65, 0.13);
+  cursor: grab;
+}
+
+#koma-panel-picker .picker-manual-frame span {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  cursor: crosshair;
+}
+
+#koma-panel-picker .picker-manual-frame span::before {
+  position: absolute;
+  inset: 13px;
+  border: 1px solid #38270e;
+  border-radius: 50%;
+  background: var(--picker-selected);
+  content: '';
+  pointer-events: none;
+}
+
+#koma-panel-picker [data-corner='nw'],
+#koma-panel-picker [data-corner='ne'] { top: 0; }
+
+#koma-panel-picker [data-corner='sw'],
+#koma-panel-picker [data-corner='se'] { top: 100%; }
+
+#koma-panel-picker [data-corner='nw'],
+#koma-panel-picker [data-corner='sw'] { left: 0; }
+
+#koma-panel-picker [data-corner='ne'],
+#koma-panel-picker [data-corner='se'] { left: 100%; }
+
+#koma-panel-picker #picker-status {
+  position: absolute;
+  padding: 1rem;
+  text-align: center;
+}
+
+#koma-panel-picker .picker-controls {
+  display: grid;
+  flex: none;
+  gap: 0.38rem;
+}
+
+#koma-panel-picker #picker-selection {
+  color: var(--picker-selected);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+#koma-panel-picker .picker-details label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--picker-muted);
+  font-size: 0.72rem;
+}
+
+#koma-panel-picker #picker-number {
+  width: 3.25rem;
+  height: 2.05rem;
+  font-size: 1rem;
+}
+
+#koma-panel-picker .picker-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+#koma-panel-picker.picker-manual-mode .picker-guide { min-height: 2rem; }
+
+#koma-panel-picker #picker-hint { font-size: 0.73rem; }
+
+#koma-panel-picker #picker-redraw {
+  flex: none;
+  min-height: 2rem;
+  padding-inline: 0.22rem;
+  border: 0;
+  background: transparent;
+  color: var(--picker-muted);
+  font-size: 0.73rem;
+  text-decoration: underline;
+}
+
+#koma-panel-picker .picker-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+#koma-panel-picker #picker-confirm {
+  border-color: var(--picker-selected);
+  background: var(--picker-selected);
+  color: #272117;
+  font-weight: 680;
+}
+
+#koma-panel-picker #picker-skip {
+  justify-self: end;
+  min-height: 2rem;
+  padding-inline: 0.2rem;
+  border: 0;
+  background: transparent;
+  color: var(--picker-muted);
+  font-size: 0.77rem;
+  text-decoration: underline;
+}

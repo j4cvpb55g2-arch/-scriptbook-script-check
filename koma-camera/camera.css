@@ -1,0 +1,435 @@
+#koma-camera {
+  --koma-bg: #171e23;
+  --koma-panel: #232d34;
+  --koma-line: #3d4b55;
+  --koma-text: #eef2ef;
+  --koma-muted: #b6c4c9;
+  --koma-accent: #f5c778;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.65rem, env(safe-area-inset-right))
+    max(0.45rem, env(safe-area-inset-bottom)) max(0.65rem, env(safe-area-inset-left));
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  color: var(--koma-text);
+  background: var(--koma-bg);
+  font: 0.875rem/1.3 system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+
+#koma-camera:not([open]),
+#koma-camera #koma-status:empty {
+  display: none;
+}
+
+#koma-camera [hidden] {
+  display: none !important;
+}
+
+#koma-camera *,
+#koma-camera *::before,
+#koma-camera *::after {
+  box-sizing: border-box;
+}
+
+#koma-camera button,
+#koma-camera input,
+#koma-camera select,
+#koma-camera textarea,
+#koma-camera .koma-download {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid var(--koma-line);
+  border-radius: 0.48rem;
+  background: var(--koma-panel);
+  color: var(--koma-text);
+  font: inherit;
+}
+
+#koma-camera button,
+#koma-camera .koma-download {
+  display: inline-grid;
+  min-height: 2.55rem;
+  padding: 0.36rem 0.53rem;
+  place-items: center;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#koma-camera button:disabled {
+  opacity: 0.45;
+}
+
+#koma-camera :focus-visible {
+  outline: 2px solid var(--koma-accent);
+  outline-offset: 2px;
+}
+
+#koma-camera input:not([type='range']),
+#koma-camera select,
+#koma-camera textarea {
+  min-height: 2.25rem;
+  width: 100%;
+  padding: 0.3rem 0.38rem;
+  font-size: 1rem;
+}
+
+#koma-camera input[type='number'] {
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+
+#koma-camera input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+#koma-camera .koma-header,
+#koma-camera .koma-title,
+#koma-camera .koma-monitor-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+#koma-camera .koma-title h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.15;
+}
+
+#koma-camera #koma-shot {
+  color: var(--koma-accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#koma-camera .koma-header,
+#koma-camera .koma-frame-form,
+#koma-camera .koma-modes,
+#koma-camera .koma-controls,
+#koma-camera .koma-footer {
+  flex: 0 0 auto;
+}
+
+#koma-camera .koma-frame-form,
+#koma-camera .koma-modes,
+#koma-camera .koma-export,
+#koma-camera .koma-person-identity,
+#koma-camera .koma-person-position,
+#koma-camera .koma-walls {
+  display: grid;
+  align-items: end;
+  gap: 0.4rem;
+}
+
+#koma-camera .koma-frame-form {
+  grid-template-columns: minmax(3.6rem, 0.65fr) minmax(6rem, 1fr) auto;
+}
+
+#koma-camera .koma-modes,
+#koma-camera .koma-person-position,
+#koma-camera .koma-walls {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#koma-camera .koma-modes button[aria-pressed='true'],
+#koma-camera #koma-prepare {
+  border-color: var(--koma-accent);
+  color: #1d1c1a;
+  background: var(--koma-accent);
+  font-weight: 650;
+}
+
+#koma-camera label {
+  min-width: 0;
+  margin: 0;
+  color: var(--koma-muted);
+  font-size: 0.75rem;
+}
+
+#koma-camera .koma-frame-form label,
+#koma-camera .koma-person-identity label,
+#koma-camera .koma-person-position label,
+#koma-camera .koma-walls label,
+#koma-camera #koma-pose-controls label {
+  display: grid;
+  gap: 0.15rem;
+}
+
+#koma-camera .koma-monitor {
+  flex: 1 0 8rem;
+  min-height: 8rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0e1418;
+  border: 1px solid var(--koma-line);
+  border-radius: 0.55rem;
+  padding: 0.52rem;
+}
+
+#koma-camera .koma-finder-space {
+  position: relative;
+  display: flex;
+  flex: 1 0 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#koma-camera .koma-finder {
+  flex: none;
+  background: #dce6e8;
+  outline: 1px solid #7a8f99;
+}
+
+#koma-camera .koma-finder canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+#koma-camera #koma-pose-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#koma-camera .koma-pose-leader {
+  position: absolute;
+  height: 1px;
+  background: #ffe3a8;
+  box-shadow: 0 0 2px #1d211d;
+  transform-origin: left center;
+}
+
+#koma-camera .koma-pose-point {
+  position: absolute;
+  z-index: 1;
+  width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+#koma-camera .koma-pose-point span {
+  display: grid;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 0.19rem;
+  place-items: center;
+  border: 1px solid var(--koma-accent);
+  border-radius: 50%;
+  background: #202b32;
+  color: #fff5df;
+  font-size: 0.71rem;
+  font-weight: 650;
+}
+
+#koma-camera .koma-pose-point[data-pose-point='back'] span {
+  border-radius: 0.35rem;
+}
+
+#koma-camera .koma-pose-point[data-pose-point='face'] span {
+  min-width: 26px;
+  border-radius: 0.6rem;
+}
+
+#koma-camera .koma-pose-point[aria-pressed='true'] span {
+  background: var(--koma-accent);
+  color: #172027;
+}
+
+#koma-camera .koma-monitor-label {
+  flex: none;
+  padding-top: 0.37rem;
+  color: var(--koma-muted);
+  font-size: clamp(0.63rem, 3vw, 0.76rem);
+}
+
+#koma-camera #koma-png-size {
+  white-space: nowrap;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+#koma-camera .koma-controls {
+  padding: 0.5rem;
+  background: var(--koma-panel);
+  border: 1px solid var(--koma-line);
+  border-radius: 0.55rem;
+}
+
+#koma-camera .koma-camera-numbers {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.98fr) minmax(0, 1.02fr)
+    minmax(0, 0.87fr) repeat(2, minmax(0, 1.06fr));
+  gap: 0.17rem;
+  margin-bottom: 0.44rem;
+  padding-bottom: 0.36rem;
+  border-bottom: 1px solid var(--koma-line);
+}
+
+#koma-camera .koma-camera-numbers label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.13rem;
+  font-size: 0.66rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#koma-camera .koma-camera-numbers input {
+  min-height: 1.9rem;
+  padding: 0.13rem 1px;
+  letter-spacing: -0.025em;
+  text-align: center;
+}
+
+#koma-camera .koma-person-identity input,
+#koma-camera .koma-person-identity select,
+#koma-camera .koma-person-position input,
+#koma-camera .koma-walls input,
+#koma-camera .koma-walls select,
+#koma-camera #koma-pose-controls select {
+  background: var(--koma-bg);
+}
+
+#koma-camera .koma-person-identity {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr);
+}
+
+#koma-camera .koma-person-position,
+#koma-camera .koma-walls {
+  margin-top: 0.35rem;
+}
+
+#koma-camera details {
+  margin-top: 0.45rem;
+  color: var(--koma-muted);
+}
+
+#koma-camera summary {
+  padding-block: 0.25rem;
+  cursor: pointer;
+}
+
+#koma-camera .koma-pose-choices,
+#koma-camera .koma-pose-angles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.43rem;
+}
+
+#koma-camera .koma-pose-angles {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  margin-top: 0.37rem;
+}
+
+#koma-camera #koma-pose-controls .koma-pose-angles label {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.23rem;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+#koma-camera .koma-pose-angles input {
+  padding-inline: 0.12rem;
+  background: var(--koma-bg);
+}
+
+#koma-camera .koma-pose-angles button {
+  min-height: 2.25rem;
+}
+
+#koma-camera .koma-pose-angles-with-twist {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+
+#koma-camera #koma-pose-controls .koma-pose-angles-with-twist label {
+  height: 2.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 0.68rem minmax(0, 1fr);
+  gap: 0.11rem;
+  line-height: 1;
+}
+
+#koma-camera .koma-pose-angles-with-twist input {
+  min-height: 0;
+  height: 100%;
+  padding-block: 0;
+}
+
+#koma-camera .koma-export {
+  grid-template-columns: 1.35fr 1fr 0.95fr;
+}
+
+#koma-camera .koma-footer-detail {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 0.35rem;
+}
+
+#koma-camera #koma-status {
+  margin: 0;
+  flex: 1;
+  color: var(--koma-muted);
+  font-size: 0.75rem;
+}
+
+#koma-camera #koma-manual-copy {
+  margin-top: 0.35rem;
+}
+
+#koma-camera #koma-erase {
+  min-height: 2rem;
+  padding: 0.1rem 0;
+  background: transparent;
+  border: 0;
+  font-size: 0.74rem;
+  color: var(--koma-muted);
+}
+
+@media (max-width: 350px) {
+  #koma-camera {
+    gap: 0.4rem;
+    font-size: 0.82rem;
+  }
+
+  #koma-camera button,
+  #koma-camera .koma-download {
+    padding-inline: 0.22rem;
+  }
+}
