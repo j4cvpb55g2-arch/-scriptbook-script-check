@@ -15,9 +15,10 @@ export const cameraLimits = Object.freeze({
   azimuth: { min: -180, max: 180, step: 0.1 },
   elevation: { min: -90, max: 90, step: 0.1 },
   distance: { min: 1.2, max: 16, step: 0.01 },
-  fov: { min: 18, max: 90, step: 0.1 },
-  shiftX: { min: -100, max: 100, step: 0.1 },
-  shiftY: { min: -100, max: 100, step: 0.1 },
+  fov: { min: 3, max: 90, step: 0.1 },
+  // At close zoom, the shot spans a small part of the set. Panning still uses frame percentages.
+  shiftX: { min: -4000, max: 4000, step: 0.1 },
+  shiftY: { min: -4000, max: 4000, step: 0.1 },
 });
 
 export function limitNumber(value, { min, max, step }) {
@@ -25,12 +26,17 @@ export function limitNumber(value, { min, max, step }) {
   return Math.round(MathUtils.clamp(value, min, max) * units) / units || 0;
 }
 
+export function pinchFov(startFov, startSpan, span) {
+  const startTangent = Math.tan(MathUtils.degToRad(startFov) / 2);
+  const spanRatio = Math.max(1, startSpan) / Math.max(1, span);
+  const wantedFov = MathUtils.radToDeg(2 * Math.atan(startTangent * spanRatio));
+  return limitNumber(wantedFov, cameraLimits.fov);
+}
+
 export function pinchCamera(origin, current, rect) {
   const { fov: startFov, shiftX, shiftY } = origin.camera;
   const startTangent = Math.tan(MathUtils.degToRad(startFov) / 2);
-  const spanRatio = Math.max(1, origin.span) / Math.max(1, current.span);
-  const wantedFov = MathUtils.radToDeg(2 * Math.atan(startTangent * spanRatio));
-  const fov = limitNumber(wantedFov, cameraLimits.fov);
+  const fov = pinchFov(startFov, origin.span, current.span);
   const scale = startTangent / Math.tan(MathUtils.degToRad(fov) / 2);
 
   // Keep the point under the original two-finger midpoint under the new midpoint.

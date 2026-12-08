@@ -339,9 +339,9 @@ function buildContactShadow() {
   return shadow;
 }
 
-export function createScene(canvas) {
+export function createScene(canvas, { modelOnly = false } = {}) {
   const renderer = new THREE.WebGLRenderer({
-    canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power',
+    canvas, antialias: true, alpha: modelOnly, preserveDrawingBuffer: true, powerPreference: 'low-power',
   });
   renderer.setPixelRatio(1);
   const context = renderer.getContext();
@@ -354,25 +354,35 @@ export function createScene(canvas) {
   };
 
   const world = new THREE.Scene();
-  world.background = new THREE.Color(0xdce6e8);
-  world.fog = new THREE.Fog(0xdce6e8, 12, 27);
   const camera = new THREE.PerspectiveCamera(43, 1, 0.07, 60);
   const lighting = new THREE.HemisphereLight(0xfffcf3, 0xb7ccd8, 2.0);
   const keyLight = new THREE.DirectionalLight(0xffeed5, 1.85);
   keyLight.position.set(4, 7, 5);
-  world.add(lighting, keyLight, ...buildFloor());
-  const backWall = buildWall(0xbccbd0);
-  const sideWall = buildWall(0xaebfc7);
-  sideWall.rotation.y = Math.PI / 2;
-  world.add(backWall, sideWall);
+  world.add(lighting, keyLight);
+  const roomObjects = [];
+  let backWall;
+  let sideWall;
+  let contact;
+  if (modelOnly) {
+    renderer.setClearColor(0x000000, 0);
+  } else {
+    world.background = new THREE.Color(0xdce6e8);
+    world.fog = new THREE.Fog(0xdce6e8, 12, 27);
+    backWall = buildWall(0xbccbd0);
+    sideWall = buildWall(0xaebfc7);
+    sideWall.rotation.y = Math.PI / 2;
+    contact = buildContactShadow();
+    roomObjects.push(...buildFloor(), backWall, sideWall, contact);
+    world.add(...roomObjects);
+  }
   const person = buildMannequin();
-  const contact = buildContactShadow();
-  world.add(contact, person.rig);
+  world.add(person.rig);
 
   const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const cast = new THREE.Raycaster();
   const selectedSurface = material(0xf2a952);
   const point = new THREE.Vector2();
+  const offset = new THREE.Vector3();
   const pickRadii = [5, 10, 15];
   let previewWidth = 1;
   let previewHeight = 1;
@@ -399,15 +409,28 @@ export function createScene(canvas) {
     return { limb, distance: hit.distance };
   }
 
+  function positionModel({ subject, ratio, placement }, settings) {
+    person.update(subject);
+    applyCamera(camera, settings, ratio, subject);
+    if (placement) {
+      // Move the figure parallel to the image plane at its current depth.
+      offset.set(placement.right, placement.up, 0).applyQuaternion(camera.quaternion);
+      person.rig.position.add(offset);
+    }
+  }
+
   function render(state, selectedPart, settings = state.camera) {
-    const { subject, room, ratio } = state;
+    positionModel(state, settings);
+    if (modelOnly) {
+      renderer.render(world, camera);
+      return;
+    }
+    const { subject, room } = state;
     backWall.position.z = room.back;
     sideWall.position.x = room.side;
     sideWall.visible = room.wallCount === 2;
-    person.update(subject);
-    contact.position.set(subject.x, 0.01, subject.z);
+    contact.position.set(person.rig.position.x, 0.01, person.rig.position.z);
     contact.visible = subject.pose !== '倒れる';
-    applyCamera(camera, settings, ratio, subject);
     const highlighted = person.poseSurfaces[selectedPart] ?? [];
     const materials = highlighted.map(mesh => mesh.material);
     try {
@@ -418,10 +441,90 @@ export function createScene(canvas) {
     }
   }
 
+  function renderModel(state) {
+    if (modelOnly) {
+      render(state);
+      return;
+    }
+    const visibility = roomObjects.map(object => object.visible);
+    const { background, fog } = world;
+    const clear = renderer.getClearColor(new THREE.Color());
+    const alpha = renderer.getClearAlpha();
+    try {
+      world.background = null;
+      world.fog = null;
+      for (const object of roomObjects) object.visible = false;
+      renderer.setClearColor(0x000000, 0);
+      positionModel(state, state.camera);
+      renderer.render(world, camera);
+    } finally {
+      world.background = background;
+      world.fog = fog;
+      roomObjects.forEach((object, index) => { object.visible = visibility[index]; });
+      renderer.setClearColor(clear, alpha);
+    }
+  }
+
+  function capturePng(size, renderTarget, restorePreview, transparent = false) {
+    const { width, height } = size;
+    const target = new THREE.WebGLRenderTarget(width, height, {
+      colorSpace: THREE.SRGBColorSpace,
+      samples: Math.min(renderer.capabilities.maxSamples, 4),
+    });
+    const pixels = new Uint8Array(width * height * 4);
+    try {
+      renderer.setRenderTarget(target);
+      renderTarget();
+      renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+    } finally {
+      renderer.setRenderTarget(null);
+      target.dispose();
+      restorePreview();
+    }
+
+    if (transparent) {
+      let hasModel = false;
+      for (let alphaIndex = 3; alphaIndex < pixels.length; alphaIndex += 4) {
+        const alpha = pixels[alphaIndex];
+        if (!alpha) continue;
+        hasModel = true;
+        if (alpha === 255) continue;
+        // The multisample buffer averaged the model against transparent black.
+        for (let channel = alphaIndex - 3; channel < alphaIndex; channel += 1) {
+          pixels[channel] = Math.min(255, Math.round(pixels[channel] * 255 / alpha));
+        }
+      }
+      if (!hasModel && !modelOnly) return Promise.resolve(null);
+    }
+
+    const output = document.createElement('canvas');
+    output.width = width;
+    output.height = height;
+    const paint = output.getContext('2d');
+    if (!paint) return Promise.reject(new Error('PNG canvas is unavailable'));
+    const image = paint.createImageData(width, height);
+    const rowLength = width * 4;
+    for (let row = 0; row < height; row += 1) {
+      const start = (height - 1 - row) * rowLength;
+      image.data.set(pixels.subarray(start, start + rowLength), row * rowLength);
+    }
+    paint.putImageData(image, 0, 0);
+    return new Promise((resolve, reject) => {
+      output.toBlob(blob => {
+        output.width = 0;
+        output.height = 0;
+        if (blob) resolve(blob);
+        else reject(new Error('PNG encoding failed'));
+      }, 'image/png');
+    });
+  }
+
   return {
     limits,
     resize(width, height) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = modelOnly
+        ? Math.min(window.devicePixelRatio || 1, 1.5, 640 / Math.max(1, width, height))
+        : Math.min(window.devicePixelRatio || 1, 2);
       const visibleWidth = Math.max(1, Math.round(width * dpr));
       const visibleHeight = Math.max(1, Math.round(height * dpr));
       if (visibleWidth === previewWidth && visibleHeight === previewHeight) return;
@@ -430,6 +533,22 @@ export function createScene(canvas) {
       renderer.setSize(previewWidth, previewHeight, false);
     },
     render,
+    modelDepthAt(state, clientX, clientY, rect) {
+      positionModel(state, state.camera);
+      person.rig.updateMatrixWorld(true);
+      aimCast(clientX, clientY, rect);
+      for (const hit of cast.intersectObjects(person.surfaces, false)) {
+        const depth = -hit.point.applyMatrix4(camera.matrixWorldInverse).z;
+        if (depth >= camera.near && depth <= camera.far) return depth;
+      }
+    },
+    placementDelta(draft, depth, dx, dy) {
+      const halfHeight = depth * Math.tan(THREE.MathUtils.degToRad(draft.camera.fov) / 2);
+      return {
+        right: (draft.placement?.right ?? 0) + 2 * halfHeight * draft.ratio.width / draft.ratio.height * dx,
+        up: (draft.placement?.up ?? 0) - 2 * halfHeight * dy,
+      };
+    },
     pointOnFloor(clientX, clientY) {
       aimCast(clientX, clientY, canvas.getBoundingClientRect());
       return cast.ray.intersectPlane(floor, new THREE.Vector3());
@@ -452,7 +571,7 @@ export function createScene(canvas) {
       }
     },
     dragPose(state, drag, dx, dy, settings) {
-      const { subject, ratio } = state;
+      const { subject } = state;
       const edits = subject.poseEdits;
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return edits;
@@ -461,8 +580,7 @@ export function createScene(canvas) {
       const moving = parent ? [part, parent] : [part];
       const target = person.poseEffectors[part];
       const projected = new THREE.Vector3();
-      person.update(subject);
-      applyCamera(camera, settings, ratio, subject);
+      positionModel(state, settings);
       try {
         return solvePoseDrag(edits, drag.startEdits, part, presets[subject.pose], dx, dy, candidate => {
           person.applyEdits(candidate, moving);
@@ -488,42 +606,17 @@ export function createScene(canvas) {
     capture(state, selectedPart, previewCamera) {
       const size = pngSize(state.ratio, limits);
       if (!size) return Promise.reject(new Error('Unsupported PNG dimensions'));
-      const { width, height } = size;
-      const target = new THREE.WebGLRenderTarget(width, height, {
-        colorSpace: THREE.SRGBColorSpace,
-        samples: Math.min(renderer.capabilities.maxSamples, 4),
-      });
-      const pixels = new Uint8Array(width * height * 4);
-      try {
-        renderer.setRenderTarget(target);
-        render(state);
-        renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
-      } finally {
-        renderer.setRenderTarget(null);
-        target.dispose();
-        render(state, selectedPart, previewCamera);
-      }
-
-      const output = document.createElement('canvas');
-      output.width = width;
-      output.height = height;
-      const paint = output.getContext('2d');
-      if (!paint) return Promise.reject(new Error('PNG canvas is unavailable'));
-      const image = paint.createImageData(width, height);
-      const rowLength = width * 4;
-      for (let row = 0; row < height; row += 1) {
-        const start = (height - 1 - row) * rowLength;
-        image.data.set(pixels.subarray(start, start + rowLength), row * rowLength);
-      }
-      paint.putImageData(image, 0, 0);
-      return new Promise((resolve, reject) => {
-        output.toBlob(blob => {
-          output.width = 0;
-          output.height = 0;
-          if (blob) resolve(blob);
-          else reject(new Error('PNG encoding failed'));
-        }, 'image/png');
-      });
+      return capturePng(size, () => render(state), () => render(state, selectedPart, previewCamera));
+    },
+    captureModel(state, selectedPart, previewCamera) {
+      const size = pngSize(state.ratio, limits);
+      if (!size) return Promise.reject(new Error('Unsupported model dimensions'));
+      const scale = Math.min(1, 1536 / Math.max(size.width, size.height));
+      const layerSize = {
+        width: Math.max(1, Math.round(size.width * scale)),
+        height: Math.max(1, Math.round(size.height * scale)),
+      };
+      return capturePng(layerSize, () => renderModel(state), () => render(state, selectedPart, previewCamera), true);
     },
     dispose() {
       const geometries = new Set();
