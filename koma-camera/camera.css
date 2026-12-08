@@ -99,11 +99,17 @@
 
 #koma-camera .koma-header,
 #koma-camera .koma-title,
+#koma-camera .koma-header-actions,
 #koma-camera .koma-monitor-label {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 0.6rem;
+}
+
+#koma-camera #koma-apply-model:not(:disabled) {
+  border-color: var(--koma-accent);
+  color: var(--koma-accent);
 }
 
 #koma-camera .koma-title h1 {
@@ -291,9 +297,9 @@
 #koma-camera .koma-camera-numbers {
   display: grid;
   flex: none;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.98fr) minmax(0, 1.02fr)
-    minmax(0, 0.87fr) repeat(2, minmax(0, 1.06fr));
-  gap: 0.17rem;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr) minmax(0, 0.94fr)
+    minmax(0, 0.75fr) repeat(2, minmax(0, 1.28fr));
+  gap: 0.12rem;
   margin-bottom: 0.44rem;
   padding-bottom: 0.36rem;
   border-bottom: 1px solid var(--koma-line);
@@ -311,7 +317,7 @@
 #koma-camera .koma-camera-numbers input {
   min-height: 1.9rem;
   padding: 0.13rem 1px;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.045em;
   text-align: center;
 }
 
@@ -402,9 +408,14 @@
   gap: 0.35rem;
 }
 
-#koma-camera #koma-status {
-  margin: 0;
+#koma-camera .koma-feedback {
   flex: 1;
+  min-width: 0;
+}
+
+#koma-camera #koma-status,
+#koma-camera #koma-overlay-help {
+  margin: 0;
   color: var(--koma-muted);
   font-size: 0.75rem;
 }

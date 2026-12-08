@@ -4,6 +4,7 @@ import {
 import { changePoseAngles, layOutPosePoints, poseAxes, poseParts, poseTicket } from './pose.js';
 import { createScene, presets } from './scene.js';
 import { createRatioStore } from './storage.js';
+import { snapshotShot } from './shot-state.js';
 
 const personPosition = { min: -5.5, max: 5.5, step: 0.01 };
 const wallPosition = { min: -5.8, max: -1.2, step: 0.1 };
@@ -11,7 +12,10 @@ const wallPosition = { min: -5.8, max: -1.2, step: 0.1 };
 const content = `
   <header class="koma-header">
     <div class="koma-title"><h1 id="koma-title">コマ撮影</h1><span id="koma-shot"></span></div>
-    <button type="button" id="koma-close" autofocus>閉じる</button>
+    <div class="koma-header-actions">
+      <button type="button" id="koma-apply-model" aria-describedby="koma-overlay-help" disabled>重ねて決定</button>
+      <button type="button" id="koma-close" autofocus>閉じる</button>
+    </div>
   </header>
   <form id="koma-frame-form" class="koma-frame-form">
     <label>コマ番号 <input id="koma-panel" value="1" type="number" inputmode="numeric" min="1" step="1" required></label>
@@ -83,7 +87,11 @@ const content = `
     </div>
     <textarea id="koma-manual-copy" aria-label="注文票" rows="5" readonly hidden></textarea>
     <div class="koma-footer-detail">
-      <p id="koma-status" role="status" aria-live="polite"></p>
+      <div class="koma-feedback">
+        <p id="koma-status" role="status" aria-live="polite"></p>
+        <p id="koma-overlay-help" hidden>重ねるにはコマ枠を選び直してください。</p>
+      </div>
+      <button type="button" id="koma-reset-placement" hidden>配置を戻す</button>
       <button type="button" id="koma-erase">コマ比率の記憶を消す</button>
     </div>
   </footer>
@@ -109,7 +117,7 @@ function loadStyles() {
   });
 }
 
-function ticket(pageNumber, { panel, ratio, camera, subject }) {
+function ticket(pageNumber, { panel, ratio, camera, subject, placement }) {
   const body = subject.body === 'child' ? '子ども' : '大人';
   const name = subject.name.trim().replace(/\s+/g, ' ') || '人形';
   const adjustment = poseTicket(subject.poseEdits, presets[subject.pose]);
@@ -123,13 +131,16 @@ function ticket(pageNumber, { panel, ratio, camera, subject }) {
       + 'm、向き' + subject.yaw.toFixed(1) + '°、ポーズ ' + subject.pose,
   ];
   if (adjustment) lines.push('ポーズ調整（曲げは実角・ほかは差分）：' + adjustment);
+  if (placement?.right || placement?.up) {
+    lines.push('モデルの配置：右 ' + placement.right.toFixed(5) + 'm・上 ' + placement.up.toFixed(5) + 'm');
+  }
   return lines.join('\n');
 }
 
-export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, selection }) {
+export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, selection, saveModel, resume }) {
   if (document.getElementById('koma-camera')) return;
   const style = await loadStyles();
-  if (!isCurrent() || document.getElementById('koma-camera')) {
+  if (!isCurrent() || document.getElementById('koma-camera') || (resume && !resume.beforeShow())) {
     style.remove();
     return;
   }
@@ -160,18 +171,33 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
   const posePoints = new Map();
   const shareButton = byId('share');
   const prepareButton = byId('prepare');
+  const applyButton = byId('apply-model');
+  const overlayHelp = byId('overlay-help');
   const download = byId('download');
   const eraseButton = byId('erase');
+  const placementReset = byId('reset-placement');
   const manualCopy = byId('manual-copy');
   const message = text => { byId('status').textContent = text; };
 
+  const snapshot = resume?.snapshot;
+  const restored = snapshot && Object.hasOwn(presets, snapshot.subject.pose) ? snapshot : undefined;
   const state = {
     panel: 1,
     ratio: defaultRatio,
-    camera: { ...defaultCamera },
-    subject: { name: '人形', body: 'adult', x: 0, z: 0, yaw: 0, pose: '立つ', poseEdits: {} },
+    camera: { ...(restored?.camera ?? defaultCamera) },
+    subject: restored
+      ? structuredClone(restored.subject)
+      : { name: '人形', body: 'adult', x: 0, z: 0, yaw: 0, pose: '立つ', poseEdits: {} },
     room: { wallCount: 2, back: -3.6, side: -3.6 },
+    placement: restored?.placement ? { ...restored.placement } : undefined,
   };
+  if (resume) {
+    byId('title').textContent = restored ? 'モデル編集' : '撮り直し';
+    panelField.readOnly = true;
+    ratioField.readOnly = true;
+    form.querySelector('button').hidden = true;
+    eraseButton.hidden = true;
+  }
   const ratios = createRatioStore(new URL('./', document.baseURI).pathname);
   const pendingSaves = new Set();
   const pointers = new Map();
@@ -182,6 +208,8 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
   let selectedPart = '';
   let poseDrag;
   let preparing = false;
+  let applyingModel = false;
+  let contextLost = false;
   let erasing = false;
   let prepared;
   let blobUrl;
@@ -326,9 +354,24 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
     ratioField.value = ratioText(ratio);
     byId('shot').textContent = 'p' + pageNumber + '-' + state.panel;
     const size = pngSize(ratio, view.limits);
-    byId('png-size').textContent = size.width + ' × ' + size.height + ' px';
+    byId('png-size').textContent = size ? size.width + ' × ' + size.height + ' px' : 'PNGを書き出せません';
     markChanged();
     sizeFinder();
+    syncApplyButton();
+  }
+
+  function hasSelectedFrame() {
+    if (!saveModel || state.panel !== selection?.panel || panelField.valueAsNumber !== state.panel) return false;
+    const entered = parseRatio(ratioField.value);
+    const selectedAspect = selection.ratio.width / selection.ratio.height;
+    return entered && entered.width / entered.height === selectedAspect
+      && state.ratio.width / state.ratio.height === selectedAspect && pngSize(state.ratio, view.limits);
+  }
+
+  function syncApplyButton() {
+    const hasFrame = hasSelectedFrame();
+    applyButton.disabled = !hasFrame || applyingModel || contextLost;
+    overlayHelp.hidden = Boolean(hasFrame);
   }
 
   async function openPanel(panel, selectedRatio) {
@@ -337,7 +380,12 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
     panelField.value = String(panel);
     ratioField.setCustomValidity('');
     const selectedSize = selectedRatio && pngSize(selectedRatio, view.limits);
-    updateRatio(selectedSize ? selectedRatio : defaultRatio);
+    updateRatio(selectedSize || resume ? selectedRatio : defaultRatio);
+    if (resume && !selectedSize) {
+      prepareButton.disabled = true;
+      message('この端末では保存時のコマ比率を書き出せません。');
+      return;
+    }
     if (selectedSize) return;
     if (selectedRatio) message('この端末で選んだ比率を書き出せません。比率を手入力してください。');
     try {
@@ -516,6 +564,44 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
     }
   }
 
+  async function applyModel() {
+    if (!hasSelectedFrame() || applyingModel || contextLost) return;
+    const version = exportVersion;
+    const settings = snapshotShot(state);
+    const current = () => dialog.open && !abort.signal.aborted && isCurrent()
+      && version === exportVersion && hasSelectedFrame();
+    applyingModel = true;
+    syncApplyButton();
+    message('人形の画像を作成中…');
+    try {
+      const blob = await view.captureModel(state, mode === 'pose' ? selectedPart : undefined, previewCamera());
+      if (abort.signal.aborted) return;
+      if (!current()) {
+        message('表示が変わりました。もう一度決定してください。');
+      } else if (!blob) {
+        message('モデルがファインダーに入るよう調整してください。');
+      } else if (await saveModel(blob, settings, current)) {
+        if (!abort.signal.aborted) dialog.close();
+      } else if (!abort.signal.aborted) {
+        message(resume ? '元の画像やモデルが変わりました。編集画面を開き直してください。'
+          : '画像や表示が変わりました。コマ枠を選び直してください。');
+      }
+    } catch {
+      if (!abort.signal.aborted) message('モデルを保存できませんでした。もう一度お試しください。');
+    } finally {
+      applyingModel = false;
+      if (!abort.signal.aborted) syncApplyButton();
+    }
+  }
+
+  placementReset.hidden = !(state.placement?.right || state.placement?.up);
+  listen(placementReset, 'click', () => {
+    state.placement = undefined;
+    placementReset.hidden = true;
+    markChanged();
+    message('モデルの配置を戻しました。');
+  });
+  listen(applyButton, 'click', applyModel);
   listen(byId('close'), 'click', () => dialog.close());
   dialog.addEventListener('close', () => {
     abort.abort();
@@ -542,7 +628,8 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
     form.hidden = true;
     dialog.querySelector('.koma-export').hidden = true;
     eraseButton.hidden = true;
-    return;
+    applyButton.hidden = true;
+    return true;
   }
 
   for (const button of dialog.querySelectorAll('[data-mode]')) {
@@ -572,6 +659,9 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
     markChanged();
   });
   for (const pose of Object.keys(presets)) posePicker.add(new Option(pose, pose));
+  posePicker.value = state.subject.pose;
+  byId('person-name').value = state.subject.name;
+  byId('person-body').value = state.subject.body;
   for (const [part, definition] of Object.entries(poseParts)) {
     posePartPicker.add(new Option(definition.label, part));
     if (!definition.point) continue;
@@ -643,16 +733,21 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
   listen(finderSpace, 'pointermove', movePointer);
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(finderSpace, event, releasePointer);
 
+  listen(panelField, 'input', syncApplyButton);
   listen(panelField, 'change', () => {
     const next = panelNumber();
-    if (!erasing && next && next !== state.panel) {
+    if (!resume && !erasing && next && next !== state.panel) {
       message('');
       void openPanel(next);
     }
   });
-  listen(ratioField, 'input', () => ratioField.setCustomValidity(''));
+  listen(ratioField, 'input', () => {
+    ratioField.setCustomValidity('');
+    syncApplyButton();
+  });
   listen(form, 'submit', event => {
     event.preventDefault();
+    if (resume) return;
     const next = panelNumber();
     if (!next || erasing) return;
     const ratio = parseRatio(ratioField.value);
@@ -677,7 +772,7 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
   });
 
   listen(eraseButton, 'click', async () => {
-    if (erasing || !window.confirm('この試用先に記憶したコマ比率をすべて消しますか？')) return;
+    if (resume || erasing || !window.confirm('この試用先に記憶したコマ比率をすべて消しますか？')) return;
     erasing = true;
     eraseButton.disabled = true;
     readVersion += 1;
@@ -726,12 +821,16 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
   });
   listen(canvas, 'webglcontextlost', event => {
     event.preventDefault();
+    contextLost = true;
     prepareButton.disabled = true;
+    syncApplyButton();
     markChanged();
     message('3D表示が一時停止しました。');
   });
   listen(canvas, 'webglcontextrestored', () => {
-    prepareButton.disabled = false;
+    contextLost = false;
+    prepareButton.disabled = !pngSize(state.ratio, view.limits);
+    syncApplyButton();
     sizeFinder();
     message('');
   });
@@ -740,5 +839,7 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
   observer.observe(finderSpace);
   updateNumbers();
   setMode('camera');
+  if (resume && !restored) message('元のポーズは復元できません。このコマで撮り直せます。');
   void openPanel(selection?.panel ?? 1, selection?.ratio);
+  return true;
 }

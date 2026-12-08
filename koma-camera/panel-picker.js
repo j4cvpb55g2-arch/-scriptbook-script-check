@@ -299,7 +299,17 @@ export async function selectPanel({ image: original, readFailed, pageNumber, isC
       number.reportValidity();
       return;
     }
-    result = { panel: currentNumber(), ratio: panelRatio(box).ratio };
+    const { naturalWidth: width, naturalHeight: height } = image;
+    result = {
+      panel: currentNumber(),
+      ratio: panelRatio(box).ratio,
+      frame: {
+        left: box.left / width,
+        top: box.top / height,
+        width: (box.right - box.left) / width,
+        height: (box.bottom - box.top) / height,
+      },
+    };
     dialog.close();
   });
 
