@@ -293,7 +293,7 @@ export function buildMannequin() {
 }
 
 
-function buildFloor() {
+export function buildFloor() {
   const width = 14;
   const half = width / 2;
   const tiles = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material(0xffffff), width * width);
@@ -339,6 +339,13 @@ function buildContactShadow() {
   return shadow;
 }
 
+export function lightScene(world) {
+  const lighting = new THREE.HemisphereLight(0xfffcf3, 0xb7ccd8, 2.0);
+  const keyLight = new THREE.DirectionalLight(0xffeed5, 1.85);
+  keyLight.position.set(4, 7, 5);
+  world.add(lighting, keyLight);
+}
+
 export function createScene(canvas, { modelOnly = false } = {}) {
   const renderer = new THREE.WebGLRenderer({
     canvas, antialias: true, alpha: modelOnly, preserveDrawingBuffer: true, powerPreference: 'low-power',
@@ -355,10 +362,7 @@ export function createScene(canvas, { modelOnly = false } = {}) {
 
   const world = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(43, 1, 0.07, 60);
-  const lighting = new THREE.HemisphereLight(0xfffcf3, 0xb7ccd8, 2.0);
-  const keyLight = new THREE.DirectionalLight(0xffeed5, 1.85);
-  keyLight.position.set(4, 7, 5);
-  world.add(lighting, keyLight);
+  lightScene(world);
   const roomObjects = [];
   let backWall;
   let sideWall;
@@ -399,6 +403,7 @@ export function createScene(canvas, { modelOnly = false } = {}) {
     const [hit] = cast.intersectObjects(person.surfaces, false);
     const limb = person.limbBySurface.get(hit?.object);
     if (!limb) return;
+    if (modelOnly) return { limb, distance: hit.distance };
     const walls = sideWall.visible ? [backWall, sideWall] : [backWall];
     if (cast.intersectObjects(walls, true).some(wall => wall.distance < hit.distance)) return;
     if (cast.ray.direction.y < 0) {
@@ -421,16 +426,14 @@ export function createScene(canvas, { modelOnly = false } = {}) {
 
   function render(state, selectedPart, settings = state.camera) {
     positionModel(state, settings);
-    if (modelOnly) {
-      renderer.render(world, camera);
-      return;
+    if (!modelOnly) {
+      const { subject, room } = state;
+      backWall.position.z = room.back;
+      sideWall.position.x = room.side;
+      sideWall.visible = room.wallCount === 2;
+      contact.position.set(person.rig.position.x, 0.01, person.rig.position.z);
+      contact.visible = subject.pose !== '倒れる';
     }
-    const { subject, room } = state;
-    backWall.position.z = room.back;
-    sideWall.position.x = room.side;
-    sideWall.visible = room.wallCount === 2;
-    contact.position.set(person.rig.position.x, 0.01, person.rig.position.z);
-    contact.visible = subject.pose !== '倒れる';
     const highlighted = person.poseSurfaces[selectedPart] ?? [];
     const materials = highlighted.map(mesh => mesh.material);
     try {

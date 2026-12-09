@@ -1,6 +1,6 @@
 import { editOverlay, readOverlays, saveOverlay } from './overlay-storage.js';
-import { readShot } from './shot-state.js';
-import { mountNamePlacement } from './name-placement.js';
+import { readSceneShot } from './shot-state.js';
+import { openSavedAppearance } from './panel-controls.js';
 
 const mounted = new WeakMap();
 const fingerprints = new WeakMap();
@@ -32,52 +32,14 @@ function displayFingerprint(preview, src) {
   return hash;
 }
 
-async function storeCapture(context, capture, stillCurrent, editingId, signal) {
-  const saved = await saveOverlay(capture, stillCurrent, editingId, signal);
-  if (saved) await mounted.get(context.root)?.();
+async function storeCapture(context, capture, stillCurrent, editingId, signal, blend) {
+  const saved = await saveOverlay(capture, stillCurrent, editingId, signal, blend);
+  if (saved) await mounted.get(context.root)?.refresh();
   return saved;
 }
 
-export async function commitNameOverlay(context, { pageId, image, panel, frame, blob, snapshot, stillCurrent }) {
-  const displayed = displayedImage(context);
-  if (displayed?.pageId !== pageId || !stillCurrent()) return false;
-  const [imageHash, shownHash, png] = await Promise.all([
-    fingerprint(image),
-    displayFingerprint(context.preview, displayed.src),
-    blob.arrayBuffer(),
-  ]);
-  if (imageHash !== shownHash) return false;
-  return storeCapture(context, { pageId, panel, frame, imageHash, png, snapshot },
-    () => stillCurrent() && sameImage(context, displayed));
-}
-
-export async function getOverlayTarget(context, record) {
-  const displayed = displayedImage(context);
-  if (!displayed || displayed.pageId !== record.pageId) return;
-  const isCurrent = () => sameImage(context, displayed);
-  const shownHash = await displayFingerprint(context.preview, displayed.src);
-  if (shownHash !== record.imageHash || !isCurrent()) return;
-
-  const { frame } = record;
-  const { naturalWidth, naturalHeight } = context.preview;
-  const left = Math.round(frame?.left * naturalWidth);
-  const top = Math.round(frame?.top * naturalHeight);
-  const width = Math.round(frame?.width * naturalWidth);
-  const height = Math.round(frame?.height * naturalHeight);
-  if (![left, top, width, height].every(Number.isSafeInteger)
-      || left < 0 || top < 0 || width < 1 || height < 1
-      || left + width > naturalWidth || top + height > naturalHeight) return;
-  return { isCurrent, width, height };
-}
-
-export async function commitEditedOverlay(context, record, blob, snapshot, stillCurrent, signal) {
-  const { pageId, panel, frame, imageHash, id } = record;
-  if (!stillCurrent()) return false;
-  // The preview in this tab can still show the old Blob after another tab replaces it.
-  const stored = await context.readPageImage(pageId);
-  if (!stored || await fingerprint(stored) !== imageHash || !stillCurrent()) return false;
-  const png = await blob.arrayBuffer();
-  return storeCapture(context, { pageId, panel, frame, imageHash, png, snapshot }, stillCurrent, id, signal);
+export function openInlineShot(context, options) {
+  return mounted.get(context.root)?.openStage(options);
 }
 
 function panelFrame(element, { left, top, width, height }) {
@@ -89,14 +51,43 @@ function panelFrame(element, { left, top, width, height }) {
   });
 }
 
-function applyAppearance(item, { opacity, panelOpacity = 100, hidden } = item.record) {
+function applyAppearance(item, { opacity, panelOpacity = 100, hidden, breakout = item.record.breakout } = item.record) {
+  const visible = !hidden && !item.drafting;
   item.node.style.opacity = String(opacity / 100);
-  item.node.hidden = hidden;
-  item.backing.style.opacity = String((100 - panelOpacity) / 100);
-  item.backing.hidden = hidden || panelOpacity === 100;
+  item.node.hidden = !visible || Boolean(item.outside && breakout);
+  if (item.outside) {
+    item.outside.style.opacity = String(opacity / 100);
+    item.outside.hidden = !visible || !breakout;
+  }
+  if (item.ground) {
+    item.ground.style.opacity = String(opacity * 0.55 / 100);
+    item.ground.hidden = !visible;
+  }
+  applyArtOpacity(item.backing, visible ? panelOpacity : 100);
 }
 
-export function mountNameOverlays(context, openEditor) {
+function applyArtOpacity(backing, opacity) {
+  backing.style.opacity = String((100 - opacity) / 100);
+  backing.hidden = opacity === 100;
+}
+
+function makePanelBacking(frame, { width, height }) {
+  // Cover only the interior with the page's paper color, leaving the outer rule visible.
+  const rim = Math.min(3, Math.min(frame.width * width, frame.height * height) * 0.05);
+  const insetX = rim / width;
+  const insetY = rim / height;
+  const backing = document.createElement('div');
+  backing.className = 'koma-panel-backing';
+  panelFrame(backing, {
+    left: frame.left + insetX,
+    top: frame.top + insetY,
+    width: frame.width - 2 * insetX,
+    height: frame.height - 2 * insetY,
+  });
+  return backing;
+}
+
+export function mountNameOverlays(context) {
   const { root, preview, actions, trigger } = context;
   if (mounted.has(root)) return;
 
@@ -114,9 +105,10 @@ export function mountNameOverlays(context, openEditor) {
   const showModels = document.createElement('button');
   showModels.id = 'koma-name-models';
   showModels.type = 'button';
-  showModels.textContent = 'モデル表示';
+  showModels.textContent = '表示・編集';
   showModels.setAttribute('aria-haspopup', 'dialog');
   showModels.hidden = true;
+  actions.classList.add('koma-name-actions');
   actions.prepend(showModels);
 
   const manage = document.createElement('dialog');
@@ -133,25 +125,108 @@ export function mountNameOverlays(context, openEditor) {
   const list = manage.querySelector('.koma-model-list');
   const status = manage.querySelector('[role=status]');
   const items = new Map();
-  const placement = mountNamePlacement({
-    actions, layer, panelFrame,
-    items: () => [...items.values()],
-    getTarget: item => getOverlayTarget(context, item.record),
-    commit: (item, png, snapshot, isCurrent, signal) =>
-      commitEditedOverlay(context, item.record, png, snapshot, isCurrent, signal),
-  });
   manage.querySelector('button').addEventListener('click', () => manage.close());
   let modalVersion = 0;
   manage.addEventListener('close', () => {
     modalVersion += 1;
     list.replaceChildren();
     status.textContent = '';
-    for (const item of items.values()) applyAppearance(item);
   });
   document.body.append(manage);
 
   let request = 0;
   let startingEdit = false;
+  let editingStage;
+  let stageVersion = 0;
+
+  function stopStage() {
+    stageVersion += 1;
+    editingStage?.close();
+  }
+
+  async function openStage({ pageId, panel, ratio, frame, beforeShow, trigger: launcher = trigger,
+    isCurrent = () => true, editingRecord, retake = false }) {
+    stopStage();
+    const version = stageVersion;
+    const image = displayedImage(context);
+    if (image?.pageId !== pageId || !isCurrent()) return false;
+    const current = () => version === stageVersion && isCurrent() && sameImage(context, image);
+    const imageHash = await displayFingerprint(preview, image.src);
+    if (!current()) return false;
+    const item = [...items.values()].find(({ record }) => record.pageId === pageId && record.panel === panel && record.imageHash === imageHash);
+    if (editingRecord && item?.record.id !== editingRecord.id) return false;
+    const previous = retake ? undefined : readSceneShot(item?.record.snapshot);
+    const appearanceOnly = Boolean(editingRecord && !previous && !retake);
+    const pictureSize = { width: preview.naturalWidth, height: preview.naturalHeight };
+    const storedRatio = previous?.ratio;
+    if (!ratio && !storedRatio) {
+      const { panelRatio } = await import('./panel-frames.js');
+      ratio = panelRatio({
+        left: 0, top: 0, right: Math.round(frame.width * pictureSize.width), bottom: Math.round(frame.height * pictureSize.height),
+      }).ratio;
+    }
+    const openPanel = appearanceOnly ? openSavedAppearance : (await import('./panel-stage.js')).openPanelStage;
+    if (!current() || (beforeShow && !beforeShow())) return false;
+    const draftBacking = appearanceOnly ? undefined : makePanelBacking(frame, pictureSize);
+    if (draftBacking) {
+      draftBacking.dataset.draftPanel = String(panel);
+      layer.append(draftBacking);
+      if (item) {
+        item.drafting = true;
+        applyAppearance(item);
+      }
+    }
+    layer.hidden = false;
+    layer.removeAttribute('aria-hidden');
+    resizeLayer();
+    function restoreAppearance() {
+      draftBacking?.remove();
+      layer.setAttribute('aria-hidden', 'true');
+      if (item) {
+        item.drafting = false;
+        applyAppearance(item);
+      }
+      updateAvailability();
+    }
+    try {
+      editingStage = openPanel({
+        layer, panelFrame, frame, ratio: ratio ?? storedRatio, panel, pageNumber: context.getPageNumber(),
+        pictureSize, previous, breakout: Boolean(item?.record.breakout),
+        appearance: item?.record, isCurrent: current, trigger: launcher,
+        canReuseRasters: previous && Object.keys(frame).every(side => frame[side] === item.record.frame[side]),
+        previewBlend(blend) {
+          if (draftBacking) applyArtOpacity(draftBacking, blend.panelOpacity);
+          else applyAppearance(item, { ...item.record, ...blend });
+        },
+        dismissed() {
+          editingStage = undefined;
+          restoreAppearance();
+        },
+        async save({ rasters, state, blend, signal }) {
+          // This tab may still display the previous Blob after another tab replaced it.
+          const stillCurrent = () => current() && !signal.aborted;
+          const stored = await context.readPageImage(pageId);
+          if (!stored || await fingerprint(stored) !== imageHash || !stillCurrent()) return false;
+          if (!rasters) {
+            const saved = await editOverlay(item.record, blend ?? {}, { stillCurrent, signal });
+            if (saved && blend) Object.assign(item.record, blend);
+            return saved;
+          }
+          const [png, floorPng, outsidePng] = await Promise.all([
+            rasters.model.arrayBuffer(), rasters.ground.arrayBuffer(), rasters.outside.arrayBuffer(),
+          ]);
+          const saved = await storeCapture(context, { pageId, panel, frame, imageHash, snapshot: structuredClone(state),
+            png, floorPng, outsidePng }, stillCurrent, item?.record.id, signal, blend);
+          if (saved && sameImage(context, image)) launcher?.focus({ preventScroll: true });
+          return saved;
+        },
+      });
+      return true;
+    } catch (error) {
+      restoreAppearance();
+      throw error;
+    }
+  }
 
   // Both elements share the image area. Express the contained image as a fraction
   // of that area so its overlay follows subpixel layout changes and page zoom.
@@ -171,53 +246,55 @@ export function mountNameOverlays(context, openEditor) {
   }
 
   function removeItem(item) {
-    item.node.remove();
+    for (const node of [item.node, item.ground, item.outside]) {
+      if (!node) continue;
+      URL.revokeObjectURL(node.src);
+      node.remove();
+    }
     item.backing.remove();
-    URL.revokeObjectURL(item.url);
     items.delete(item.record.id);
   }
 
   function updateAvailability() {
-    layer.hidden = items.size === 0;
+    layer.hidden = items.size === 0 && !editingStage;
     showModels.hidden = items.size === 0;
-    placement.setAvailable(items.size > 0);
   }
 
   function clear() {
-    placement.stop();
+    stopStage();
     for (const item of items.values()) removeItem(item);
     updateAvailability();
     if (manage.open) manage.close();
   }
 
+  function panelImage(bytes, frame, className) {
+    const image = document.createElement('img');
+    image.alt = '';
+    image.draggable = false;
+    image.className = className;
+    image.src = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+    panelFrame(image, frame);
+    return image;
+  }
+
   function showRecord(record) {
     const { frame } = record;
-    const url = URL.createObjectURL(new Blob([record.png], { type: 'image/png' }));
-    const node = document.createElement('img');
-    node.alt = '';
-    node.draggable = false;
+    const node = panelImage(record.png, frame, 'koma-panel-figure');
     node.dataset.panel = String(record.panel);
-    panelFrame(node, frame);
+    const ground = record.floorPng && panelImage(record.floorPng, frame, 'koma-panel-ground');
+    const outside = record.outsidePng && panelImage(record.outsidePng, { left: 0, top: 0, width: 1, height: 1 }, 'koma-panel-outside');
+    if (ground) ground.dataset.groundPanel = String(record.panel);
+    if (outside) outside.dataset.outsidePanel = String(record.panel);
 
-    // Cover the panel with the page's paper color. Preserve the outer rim of the source frame.
-    const { naturalWidth, naturalHeight } = preview;
-    const rim = Math.min(3, Math.min(frame.width * naturalWidth, frame.height * naturalHeight) * 0.05);
-    const insetX = rim / naturalWidth;
-    const insetY = rim / naturalHeight;
-    const backing = document.createElement('div');
-    backing.className = 'koma-panel-backing';
+    const backing = makePanelBacking(frame, { width: preview.naturalWidth, height: preview.naturalHeight });
     backing.dataset.panel = node.dataset.panel;
-    panelFrame(backing, {
-      left: frame.left + insetX,
-      top: frame.top + insetY,
-      width: frame.width - 2 * insetX,
-      height: frame.height - 2 * insetY,
-    });
-    const item = { record, node, backing, url };
+    const item = { record, node, backing, ground, outside };
     applyAppearance(item);
-    node.src = url;
     items.set(record.id, item);
-    layer.append(backing, node);
+    layer.append(backing);
+    if (ground) layer.append(ground);
+    layer.append(node);
+    if (outside) layer.append(outside);
   }
 
   async function refresh() {
@@ -249,55 +326,39 @@ export function mountNameOverlays(context, openEditor) {
     row.innerHTML = `
       <h3></h3>
       <p class="koma-model-legacy" hidden>以前に保存したモデルのポーズは復元できません。このコマで撮り直せます。</p>
-      <div class="koma-blend-values"><output class="koma-model-opacity"></output><output class="koma-panel-opacity"></output></div>
-      <input type="range" min="-100" max="100" step="1">
-      <div class="koma-blend-scale" aria-hidden="true"><span>モデルを薄く</span><span>両方100%</span><span>絵を薄く</span></div>
       <p class="koma-model-hidden" hidden>非表示中は元の絵を100%で表示します。</p>
       <div class="koma-model-actions">
-        <button type="button" data-edit></button>
+        <button type="button" data-edit>編集</button>
+        <button type="button" data-retake hidden>撮り直す</button>
         <button type="button" data-toggle></button>
+        <button type="button" data-breakout aria-pressed="false" hidden>ぶち抜き</button>
         <button type="button" data-delete>削除</button>
       </div>
     `;
     row.querySelector('h3').textContent = title;
-    const opacity = row.querySelector('input');
-    const modelValue = row.querySelector('.koma-model-opacity');
-    const panelValue = row.querySelector('.koma-panel-opacity');
     const edit = row.querySelector('[data-edit]');
+    const retake = row.querySelector('[data-retake]');
     const legacy = row.querySelector('.koma-model-legacy');
-    const snapshot = readShot(record.snapshot);
-    edit.textContent = snapshot ? '編集' : '撮り直す';
-    legacy.hidden = Boolean(snapshot);
+    const snapshot = readSceneShot(record.snapshot);
+    legacy.hidden = retake.hidden = Boolean(snapshot);
     if (!snapshot) {
       legacy.id = 'koma-model-legacy-' + record.panel;
       edit.setAttribute('aria-describedby', legacy.id);
     }
     const toggle = row.querySelector('[data-toggle]');
+    const breakout = row.querySelector('[data-breakout]');
+    breakout.hidden = !item.outside;
     const hiddenNote = row.querySelector('.koma-model-hidden');
     const remove = row.querySelector('[data-delete]');
-    opacity.setAttribute('aria-label', title + 'の不透明度');
-
-    function showValues(blend) {
-      modelValue.textContent = 'モデル ' + blend.opacity + '%';
-      panelValue.textContent = '絵 ' + (blend.panelOpacity ?? 100) + '%';
-      opacity.setAttribute('aria-valuetext', panelValue.textContent + '、' + modelValue.textContent);
-    }
-
-    function blendForSlider() {
-      const position = opacity.valueAsNumber;
-      return { opacity: 100 + Math.min(0, position), panelOpacity: 100 - Math.max(0, position) };
-    }
-
     function syncControls() {
-      const panelOpacity = record.panelOpacity ?? 100;
-      opacity.value = String(panelOpacity < 100 ? 100 - panelOpacity : record.opacity - 100);
-      showValues(record);
       toggle.textContent = record.hidden ? '再表示' : '非表示';
       hiddenNote.hidden = !record.hidden;
+      breakout.setAttribute('aria-pressed', String(Boolean(record.breakout)));
     }
 
+    const buttons = [edit, retake, toggle, breakout, remove];
     async function persist(patch) {
-      for (const control of [opacity, edit, toggle, remove]) control.disabled = true;
+      for (const control of buttons) control.disabled = true;
       status.textContent = '';
       try {
         if (!await editOverlay(record, patch)) {
@@ -322,20 +383,20 @@ export function mountNameOverlays(context, openEditor) {
         status.textContent = '変更を保存できませんでした。もう一度お試しください。';
       } finally {
         syncControls();
-        for (const control of [opacity, edit, toggle, remove]) control.disabled = false;
+        for (const control of buttons) control.disabled = false;
       }
     }
 
-    edit.addEventListener('click', async () => {
+    async function editPanel(button, retaking = false) {
       if (startingEdit) return;
       const version = modalVersion;
       const active = () => manage.open && version === modalVersion && items.has(record.id);
       startingEdit = true;
-      edit.disabled = true;
-      status.textContent = '撮影画面を開いています…';
+      button.disabled = true;
+      status.textContent = 'コマを開いています…';
       try {
-        const opened = await openEditor(context, record, {
-          trigger: showModels,
+        const opened = await openStage({
+          ...record, editingRecord: record, retake: retaking, trigger: showModels,
           beforeShow() {
             if (!active()) return false;
             manage.close();
@@ -344,20 +405,17 @@ export function mountNameOverlays(context, openEditor) {
         });
         if (!opened && active()) status.textContent = 'コマを開けませんでした。元のネーム画像を確認してください。';
       } catch {
-        if (active()) status.textContent = '撮影画面を開けませんでした。もう一度お試しください。';
+        if (active()) status.textContent = 'コマを開けませんでした。もう一度お試しください。';
       } finally {
         startingEdit = false;
-        edit.disabled = false;
+        button.disabled = false;
       }
-    });
+    }
 
-    opacity.addEventListener('input', () => {
-      const blend = blendForSlider();
-      applyAppearance(item, { ...blend, hidden: record.hidden });
-      showValues(blend);
-    });
-    opacity.addEventListener('change', () => { void persist(blendForSlider()); });
+    edit.addEventListener('click', () => { void editPanel(edit); });
+    retake.addEventListener('click', () => { void editPanel(retake, true); });
     toggle.addEventListener('click', () => { void persist({ hidden: !record.hidden }); });
+    breakout.addEventListener('click', () => { void persist({ breakout: !record.breakout }); });
     remove.addEventListener('click', () => {
       if (window.confirm(title + 'のモデルを削除しますか？')) void persist(null);
     });
@@ -365,6 +423,7 @@ export function mountNameOverlays(context, openEditor) {
     return row;
   }
 
+  actions.addEventListener('click', stopStage, { capture: true });
   showModels.addEventListener('click', () => {
     if (!items.size || manage.open) return;
     modalVersion += 1;
@@ -377,6 +436,6 @@ export function mountNameOverlays(context, openEditor) {
   observer.observe(preview, { attributes: true, attributeFilter: ['src', 'hidden'] });
   new ResizeObserver(resizeLayer).observe(preview);
   preview.addEventListener('load', () => { void refresh(); });
-  mounted.set(root, refresh);
+  mounted.set(root, { refresh, openStage });
   void refresh();
 }

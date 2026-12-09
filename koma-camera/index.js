@@ -137,7 +137,7 @@ function ticket(pageNumber, { panel, ratio, camera, subject, placement }) {
   return lines.join('\n');
 }
 
-export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, selection, saveModel, resume }) {
+export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, selection, saveModel, resume, poseLayer }) {
   if (document.getElementById('koma-camera')) return;
   const style = await loadStyles();
   if (!isCurrent() || document.getElementById('koma-camera') || (resume && !resume.beforeShow())) {
@@ -179,7 +179,7 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
   const manualCopy = byId('manual-copy');
   const message = text => { byId('status').textContent = text; };
 
-  const snapshot = resume?.snapshot;
+  const snapshot = poseLayer ? { subject: poseLayer.subject, camera: defaultCamera } : resume?.snapshot;
   const restored = snapshot && Object.hasOwn(presets, snapshot.subject.pose) ? snapshot : undefined;
   const state = {
     panel: 1,
@@ -197,6 +197,18 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
     ratioField.readOnly = true;
     form.querySelector('button').hidden = true;
     eraseButton.hidden = true;
+  }
+  if (poseLayer) {
+    dialog.classList.add('koma-pose-layer');
+    byId('title').textContent = 'ポーズ';
+    applyButton.textContent = '反映';
+    applyButton.removeAttribute('aria-describedby');
+    form.hidden = true;
+    dialog.querySelector('.koma-modes').hidden = true;
+    dialog.querySelector('.koma-export').hidden = true;
+    byId('png-size').hidden = true;
+    eraseButton.hidden = true;
+    listen(poseLayer.signal, 'abort', () => dialog.close());
   }
   const ratios = createRatioStore(new URL('./', document.baseURI).pathname);
   const pendingSaves = new Set();
@@ -369,7 +381,7 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
   }
 
   function syncApplyButton() {
-    const hasFrame = hasSelectedFrame();
+    const hasFrame = poseLayer || hasSelectedFrame();
     applyButton.disabled = !hasFrame || applyingModel || contextLost;
     overlayHelp.hidden = Boolean(hasFrame);
   }
@@ -565,6 +577,14 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
   }
 
   async function applyModel() {
+    if (poseLayer) {
+      if (isCurrent() && !contextLost) {
+        const { pose, poseEdits } = state.subject;
+        poseLayer.apply({ pose, poseEdits: structuredClone(poseEdits) });
+        dialog.close();
+      }
+      return;
+    }
     if (!hasSelectedFrame() || applyingModel || contextLost) return;
     const version = exportVersion;
     const settings = snapshotShot(state);
@@ -612,13 +632,13 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
     void ratios.close();
     dialog.remove();
     style.remove();
-    if (isCurrent()) trigger.focus();
+    if (isCurrent()) trigger.focus({ preventScroll: true });
   }, { once: true });
 
   document.body.append(dialog);
   dialog.showModal();
   try {
-    view = createScene(canvas);
+    view = createScene(canvas, { modelOnly: Boolean(poseLayer) });
   } catch {
     finder.hidden = true;
     byId('graphics-error').hidden = false;
@@ -838,8 +858,14 @@ export async function openKomaCamera({ pageId, pageNumber, trigger, isCurrent, s
   observer = new ResizeObserver(sizeFinder);
   observer.observe(finderSpace);
   updateNumbers();
-  setMode('camera');
-  if (resume && !restored) message('元のポーズは復元できません。このコマで撮り直せます。');
-  void openPanel(selection?.panel ?? 1, selection?.ratio);
+  setMode(poseLayer ? 'pose' : 'camera');
+  if (poseLayer) {
+    updateRatio({ width: 3, height: 4 });
+    byId('shot').textContent = state.subject.name || '人物';
+    byId('mode-hint').textContent = 'ポーズを調整';
+  } else {
+    if (resume && !restored) message('元のポーズは復元できません。このコマで撮り直せます。');
+    void openPanel(selection?.panel ?? 1, selection?.ratio);
+  }
   return true;
 }

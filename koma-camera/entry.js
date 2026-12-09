@@ -1,9 +1,5 @@
-import { commitEditedOverlay, commitNameOverlay, getOverlayTarget, mountNameOverlays as mount } from './name-overlays.js';
-import { readShot } from './shot-state.js';
-
-export function mountNameOverlays(context) {
-  mount(context, openOverlayEditor);
-}
+export { mountNameOverlays } from './name-overlays.js';
+import { openInlineShot } from './name-overlays.js';
 
 export async function openKomaFromPage({ readImage, overlayContext, ...context }) {
   let image;
@@ -23,34 +19,9 @@ export async function openKomaFromPage({ readImage, overlayContext, ...context }
     if (selection === null || !context.isCurrent()) return;
   }
 
-  const saveModel = selection?.frame && image && overlayContext ? (blob, snapshot, stillCurrent) =>
-    commitNameOverlay(overlayContext, {
-      image, blob, snapshot, stillCurrent, pageId: context.pageId, panel: selection.panel, frame: selection.frame,
-    }) : undefined;
-  const { openKomaCamera } = await import('./index.js');
-  if (context.isCurrent()) await openKomaCamera({ ...context, selection, saveModel });
-}
-
-async function openOverlayEditor(context, record, { trigger, beforeShow }) {
-  const target = await getOverlayTarget(context, record);
-  if (!target) return false;
-
-  const snapshot = readShot(record.snapshot);
-  let ratio = snapshot?.ratio;
-  if (!ratio) {
-    const { panelRatio } = await import('./panel-frames.js');
-    ratio = panelRatio({ left: 0, top: 0, right: target.width, bottom: target.height }).ratio;
+  if (selection?.frame && image && overlayContext) {
+    return openInlineShot(overlayContext, { ...context, ...selection });
   }
-  if (!target.isCurrent()) return false;
-
   const { openKomaCamera } = await import('./index.js');
-  return openKomaCamera({
-    pageId: record.pageId,
-    pageNumber: context.getPageNumber(),
-    trigger,
-    isCurrent: target.isCurrent,
-    selection: { panel: record.panel, ratio },
-    resume: { snapshot, beforeShow },
-    saveModel: (blob, settings, stillCurrent) => commitEditedOverlay(context, record, blob, settings, stillCurrent),
-  });
+  if (context.isCurrent()) await openKomaCamera({ ...context, selection });
 }

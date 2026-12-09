@@ -58,7 +58,7 @@ export async function readOverlays(pageId) {
   return entries ?? [];
 }
 
-export async function saveOverlay(capture, stillCurrent, editingId, signal) {
+export async function saveOverlay(capture, stillCurrent, editingId, signal, blend) {
   if (!stillCurrent()) return false;
   const committed = await transact('readwrite', !editingId, (store, done) => {
     const reading = store.get([capture.pageId, capture.panel]);
@@ -72,9 +72,10 @@ export async function saveOverlay(capture, stillCurrent, editingId, signal) {
       store.put({
         ...capture,
         id: crypto.randomUUID(),
-        opacity: appearance?.opacity ?? 100,
-        panelOpacity: appearance?.panelOpacity ?? 100,
+        opacity: blend?.opacity ?? appearance?.opacity ?? 100,
+        panelOpacity: blend?.panelOpacity ?? appearance?.panelOpacity ?? 100,
         hidden: editingId ? previous.hidden : false,
+        ...(capture.outsidePng ? { breakout: Boolean(sameImage && previous.breakout) } : {}),
       });
       done(true);
     };
@@ -82,16 +83,16 @@ export async function saveOverlay(capture, stillCurrent, editingId, signal) {
   return Boolean(committed);
 }
 
-export async function editOverlay(record, patch) {
+export async function editOverlay(record, patch, { stillCurrent = () => true, signal } = {}) {
   const key = [record.pageId, record.panel];
   return Boolean(await transact('readwrite', false, (store, done) => {
     const reading = store.get(key);
     reading.onsuccess = () => {
       const current = reading.result;
-      if (current?.id !== record.id) return;
+      if (current?.id !== record.id || !stillCurrent()) return;
       if (patch) store.put({ ...current, ...patch });
       else store.delete(key);
       done(true);
     };
-  }));
+  }, signal));
 }

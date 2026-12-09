@@ -127,6 +127,48 @@ function matchSide(lines, start, end, top, bottom, tolerance) {
   return match;
 }
 
+// A rule may be covered in the middle by art. Both ends must still provide
+// dark-on-paper evidence on the same straight line, with substantial support overall.
+function interruptedSupport(length, isEdge) {
+  const corner = Math.ceil(length * 0.12);
+  const minimumCornerSupport = Math.max(4, Math.ceil(corner * 0.34));
+  let total = 0;
+  let first = 0;
+  let last = 0;
+  for (let index = 0; index < length; index += 1) {
+    if (!isEdge(index)) continue;
+    total += 1;
+    if (index < corner) first += 1;
+    if (index >= length - corner) last += 1;
+  }
+  return first >= minimumCornerSupport && last >= minimumCornerSupport && total >= length * 0.5 ? total : 0;
+}
+
+function matchInterruptedSide(luma, width, height, vertical, outside, from, to, start, end, tolerance) {
+  const across = vertical ? width : height;
+  const lineStride = vertical ? 1 : width;
+  const sampleStride = vertical ? width : 1;
+  const step = outside * lineStride;
+  const minLine = Math.max(2, Math.ceil(Math.max(from, to) - tolerance));
+  const maxLine = Math.min(across - 3, Math.floor(Math.min(from, to) + tolerance));
+  const first = Math.round(start);
+  const length = Math.round(end) - first + 1;
+  let best = 0;
+  let match;
+  for (let line = minLine; line <= maxLine; line += 1) {
+    const offset = line * lineStride + first * sampleStride;
+    const support = interruptedSupport(length, index => {
+      const address = offset + index * sampleStride;
+      return luma[address] <= dark && (luma[address + step] >= paper || luma[address + 2 * step] >= paper);
+    });
+    if (support > best) {
+      best = support;
+      match = line;
+    }
+  }
+  return match;
+}
+
 export function findPanelFrames(rgba, width, height) {
   const luma = luminance(rgba);
   const topEdges = boundaryLines(luma, width, height, false, -1);
@@ -135,19 +177,44 @@ export function findPanelFrames(rgba, width, height) {
   const rightEdges = boundaryLines(luma, width, height, true, 1);
   const tolerance = Math.max(3, Math.min(width, height) * 0.007);
   const boxes = [];
+  const recovered = [];
 
-  for (const top of topEdges) {
-    for (const bottom of bottomEdges) {
-      if (bottom.position - top.position < height * 0.075) continue;
-      if (Math.abs(top.from - bottom.from) > tolerance || Math.abs(top.to - bottom.to) > tolerance) continue;
-      const left = matchSide(leftEdges, top.from, bottom.from, top.position, bottom.position, tolerance);
-      const right = matchSide(rightEdges, top.to, bottom.to, top.position, bottom.position, tolerance);
-      if (!left || !right) continue;
-      const box = { left: left.position, top: top.position, right: right.position + 1, bottom: bottom.position + 1 };
-      if (box.right - box.left < width * 0.075 || area(box) < width * height * 0.009) continue;
-      boxes.push(box);
+  function collect(firstEdges, lastEdges, nearEdges, farEdges, vertical) {
+    for (const first of firstEdges) {
+      for (const last of lastEdges) {
+        if (last.position - first.position < (vertical ? height : width) * 0.075) continue;
+        if (Math.abs(first.from - last.from) > tolerance || Math.abs(first.to - last.to) > tolerance) continue;
+        const near = matchSide(nearEdges, first.from, last.from, first.position, last.position, tolerance);
+        const far = matchSide(farEdges, first.to, last.to, first.position, last.position, tolerance);
+        if (!near && !far) continue;
+        // The transposed scan looks only for an interrupted horizontal side. Closed frames
+        // come from the paired top and bottom scan above it.
+        if (!vertical && near && far) continue;
+        const isNear = !near;
+        const interrupted = isNear || !far;
+        let missing;
+        if (interrupted) {
+          missing = matchInterruptedSide(luma, width, height, vertical, isNear ? -1 : 1,
+            isNear ? first.from : first.to, isNear ? last.from : last.to, first.position, last.position, tolerance);
+          if (missing === undefined) continue;
+        }
+        const start = near?.position ?? missing;
+        const end = (far?.position ?? missing) + 1;
+        const box = vertical
+          ? { left: start, top: first.position, right: end, bottom: last.position + 1 }
+          : { left: first.position, top: start, right: last.position + 1, bottom: end };
+        if (box.right - box.left < width * 0.075 || box.bottom - box.top < height * 0.075
+            || area(box) < width * height * 0.009) continue;
+        if (interrupted) {
+          box.interruptedSide = vertical ? (isNear ? 'left' : 'right') : (isNear ? 'top' : 'bottom');
+          recovered.push(box);
+        } else boxes.push(box);
+      }
     }
   }
+
+  collect(topEdges, bottomEdges, leftEdges, rightEdges, true);
+  collect(leftEdges, rightEdges, topEdges, bottomEdges, false);
 
   // A closed box inside a larger frame often belongs to the artwork. Keep the outside outline.
   const outer = [];
@@ -156,9 +223,19 @@ export function findPanelFrames(rgba, width, height) {
     if (!enclosed) outer.push(box);
   }
   if (outer.length > 48) return { boxes: [], ambiguousOrder: false };
-  return readingOrder(outer.filter(box => !outer.some(other => other !== box
-    && overlap(box, other) / Math.min(area(box), area(other)) > 0.25
-  )));
+  const conflicts = (a, b) => overlap(a, b) / Math.min(area(a), area(b)) > 0.25;
+  const complete = outer.filter(box => !outer.some(other => other !== box && conflicts(box, other)));
+  const possible = [];
+  for (const box of recovered) {
+    if (outer.some(other => conflicts(box, other))) continue;
+    if (possible.some(other => ['left', 'top', 'right', 'bottom'].every(side => Math.abs(other[side] - box[side]) <= tolerance))) continue;
+    possible.push(box);
+    if (possible.length > 48) return readingOrder(complete);
+  }
+  const accepted = possible.filter(box => !possible.some(other => other !== box && conflicts(box, other)));
+  const frames = [...complete, ...accepted];
+  if (frames.length > 48) return { boxes: [], ambiguousOrder: false };
+  return readingOrder(frames);
 }
 
 function analysisDimensions(image) {
@@ -185,6 +262,7 @@ export function detectPanelFrames(image) {
     return {
       boxes: boxes.map(box => ({
         left: sourceX(box.left), top: sourceY(box.top), right: sourceX(box.right), bottom: sourceY(box.bottom),
+        ...(box.interruptedSide && { interruptedSide: box.interruptedSide }),
       })),
       ambiguousOrder,
     };
@@ -200,7 +278,8 @@ function refineEdge(context, image, box, side, scale) {
   const across = vertical ? image.naturalWidth : image.naturalHeight;
   const start = vertical ? box.top : box.left;
   const end = vertical ? box.bottom : box.right;
-  const alongInset = Math.round((end - start) * 0.12);
+  const interrupted = box.interruptedSide === side;
+  const alongInset = interrupted ? 0 : Math.round((end - start) * 0.12);
   const alongStart = start + alongInset;
   const alongLength = end - start - alongInset * 2;
   const guess = box[side];
@@ -223,10 +302,17 @@ function refineEdge(context, image, box, side, scale) {
   const pixelStride = vertical ? canvas.width : 1;
   const inward = reverse ? -1 : 1;
   for (let line = reverse ? count - 2 : 1; line >= 0 && line < count; line += inward) {
+    const isEdge = pos => {
+      const index = line * lineStride + pos * pixelStride;
+      return luma[index] <= dark && luma[index - inward * lineStride] >= paper;
+    };
+    if (interrupted) {
+      if (interruptedSupport(sampleCount, isEdge)) return from + line + (reverse ? 1 : 0);
+      continue;
+    }
     let support = 0;
     for (let pos = 0; pos < sampleCount; pos += 1) {
-      const index = line * lineStride + pos * pixelStride;
-      if (luma[index] <= dark && luma[index - inward * lineStride] >= paper) support += 1;
+      if (isEdge(pos)) support += 1;
     }
     if (support >= sampleCount * 0.85) return from + line + (reverse ? 1 : 0);
   }
