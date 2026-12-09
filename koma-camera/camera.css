@@ -444,3 +444,15 @@
     padding-inline: 0.22rem;
   }
 }
+
+#koma-camera.koma-pose-layer {
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+#koma-camera.koma-pose-layer #koma-shot {
+  max-width: 5.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

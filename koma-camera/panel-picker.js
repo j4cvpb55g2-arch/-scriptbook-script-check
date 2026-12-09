@@ -27,7 +27,7 @@ const content = [
   '  </div>',
   '  <div class="picker-actions">',
   '    <button type="button" id="picker-manual" aria-pressed="false" disabled>手で枠を合わせる</button>',
-  '    <button type="button" id="picker-confirm" disabled>撮影へ</button>',
+  '    <button type="button" id="picker-confirm" disabled>コマ内で調整</button>',
   '  </div>',
   '  <button type="button" id="picker-skip">番号・比率を手入力</button>',
   '</footer>',
