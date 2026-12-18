@@ -23,3 +23,21 @@
 }
 .page-copy-dialog { max-width: min(90vw, 22rem); }
 .page-copy-dialog a { display: inline-block; color: var(--selection); padding: .8rem; }
+
+#name-page-copy {
+  min-height: 44px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+#name-page-copy[hidden] { display: none; }
+@media (max-width: 26rem) {
+  #name-image-actions.koma-name-actions:has(> #name-page-copy:not([hidden])) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #name-image-actions.koma-name-actions:has(> #name-page-copy:not([hidden])):has(> #koma-name-models[hidden]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #name-image-actions.koma-name-actions > #name-page-copy {
+    font-size: clamp(.7rem, 3.5vw, .85rem);
+  }
+}

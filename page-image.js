@@ -94,13 +94,12 @@ function offerDownload(blob, name) {
   dialog.showModal();
 }
 
-async function copyPage(frame) {
+async function copyImage(name, makePNG) {
   if (busy) return;
   busy = true;
   status.textContent = '';
-  const name = frame.querySelector('.page-number').textContent;
   // Safari needs the write request during the activating click.
-  const png = Promise.resolve().then(() => render(frame));
+  const png = Promise.resolve().then(makePNG);
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
     announce(name + ' の画像をコピーしました');
@@ -113,6 +112,91 @@ async function copyPage(frame) {
   } finally {
     busy = false;
   }
+}
+
+function copyPage(frame) {
+  return copyImage(frame.querySelector('.page-number').textContent, () => render(frame));
+}
+
+function pagePNG(paper, preview, area) {
+  const bounds = paper.getBoundingClientRect();
+  if (!bounds.width || !bounds.height || preview.hidden || !preview.naturalWidth) {
+    throw new Error('No visible name page image');
+  }
+  const imageBox = preview.getBoundingClientRect();
+  const scale = Math.min(
+    Math.max(2, preview.naturalWidth / imageBox.width),
+    16000 / Math.max(bounds.width, bounds.height),
+    Math.sqrt(12000000 / (bounds.width * bounds.height))
+  );
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bounds.width * scale));
+  canvas.height = Math.max(1, Math.round(bounds.height * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.scale(canvas.width / bounds.width, canvas.height / bounds.height);
+
+  function box(el) {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return [left - bounds.left, top - bounds.top, width, height];
+  }
+  function fill(el) {
+    ctx.fillStyle = getComputedStyle(el).backgroundColor;
+    ctx.fillRect(...box(el));
+  }
+
+  fill(paper);
+  fill(area);
+  fill(preview);
+  const [x, y, w, h] = box(preview);
+  const contain = Math.min(w / preview.naturalWidth, h / preview.naturalHeight);
+  const iw = preview.naturalWidth * contain, ih = preview.naturalHeight * contain;
+  ctx.drawImage(preview, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+
+  // Use the name view's visible layers, excluding edit controls and temporary guides.
+  const layer = document.getElementById('koma-name-model-layer');
+  if (layer && !layer.hidden) {
+    const nodes = [...layer.querySelectorAll(
+      '.koma-panel-backing, img.koma-panel-ground, img.koma-panel-figure, img.koma-panel-outside'
+    )];
+    const z = el => Number.parseInt(getComputedStyle(el).zIndex, 10) || 0;
+    nodes.sort((a, b) => z(a) - z(b));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(...box(layer));
+    ctx.clip();
+    for (const node of nodes) {
+      if (node.hidden || (node instanceof HTMLImageElement && !node.naturalWidth)) continue;
+      ctx.globalAlpha = Number(getComputedStyle(node).opacity);
+      if (node instanceof HTMLImageElement) ctx.drawImage(node, ...box(node));
+      else fill(node);
+    }
+    ctx.restore();
+  }
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      canvas.width = canvas.height = 0;
+      blob ? resolve(blob) : reject(new Error('PNG encoding failed'));
+    }, 'image/png');
+  });
+}
+
+const nameCopy = document.getElementById('name-page-copy');
+if (nameCopy) {
+  const paper = document.getElementById('name-paper');
+  const preview = document.getElementById('name-image-preview');
+  const area = preview.closest('.name-image-area');
+  const refresh = () => {
+    nameCopy.hidden = preview.hidden || !preview.complete || !preview.naturalWidth;
+  };
+  new MutationObserver(refresh).observe(preview, { attributes: true, attributeFilter: ['src', 'hidden'] });
+  preview.addEventListener('load', refresh);
+  preview.addEventListener('error', refresh);
+  refresh();
+  nameCopy.addEventListener('click', () => {
+    if (nameCopy.hidden) return;
+    const label = document.querySelector('#name-pages [aria-current="page"]')?.textContent?.trim() || 'ページ';
+    copyImage(label, () => pagePNG(paper, preview, area));
+  });
 }
 
 function addButton(frame) {
