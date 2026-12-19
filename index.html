@@ -8,11 +8,12 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>脚本帳</title>
-    <script type="module" crossorigin src="./script-editor-e07b3c53d1.js"></script>
+    <script type="module" crossorigin src="./script-editor-conte-20261220.js"></script>
     <link rel="stylesheet" crossorigin href="./script-editor-DphTlRO_.css">
     <link rel="stylesheet" href="./scriptbook-field-kinds-39965ef134.css">
     <link rel="stylesheet" href="./page-image.css">
-    <script type="module" src="./page-image.js"></script>
+    <script type="module" src="./page-image-conte-20261220.js"></script>
+    <link rel="stylesheet" href="./conte.css">
   </head>
   <body>
     <div id="editor-shell" class="editor-shell" data-script-mode="line" data-memo-camera-hidden>
@@ -31,6 +32,7 @@
           </div>
           <nav id="face-switch" class="view-switch" aria-label="画面の切り替え" hidden>
             <button id="script-face-button" type="button" aria-pressed="true">脚本面</button>
+            <button id="conte-only" type="button" aria-pressed="false">コンテのみ</button>
             <button id="name-face-button" type="button" aria-pressed="false" disabled>ネーム面</button>
           </nav>
           <button id="settings-open" type="button" disabled>設定</button>
@@ -38,6 +40,7 @@
         <div id="script-display-options" class="script-display-options" hidden>
           <nav id="script-pages" class="script-pages" aria-label="脚本のページ"></nav>
           <button id="display-memos" type="button" aria-pressed="true">メモ ON</button>
+          <button id="display-conte" type="button" aria-pressed="false">コンテ OFF</button>
           <button id="line-characters" type="button" aria-haspopup="dialog">話者</button>
         </div>
         <div class="local-storage">
@@ -148,6 +151,7 @@
         <button id="work-rename" type="button">名前を変更</button>
         <button id="work-delete" class="destructive" type="button">作品を削除</button>
         <button id="script-export" type="button" disabled>.txtで書き出す</button>
+        <button id="conte-open" type="button">コンテ管理・保存</button>
         <button id="script-import" type="button">.txtから読み込む</button>
         <input id="script-file" type="file" accept=".txt,text/plain" hidden />
       </div>
