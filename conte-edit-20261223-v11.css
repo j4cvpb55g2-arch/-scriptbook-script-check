@@ -1,0 +1,451 @@
+.ct[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  margin: auto;
+  background: #262728;
+  color: #eee;
+}
+.ct header,
+.ct-row,
+.ct nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 5px 8px;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+.ct header,
+.ct footer,
+.ct nav {
+  background: var(--chrome);
+}
+.ct header small {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+.ct button,
+.ct-edit button {
+  flex: none;
+  padding: 5px 9px;
+  min-height: 37px;
+  font-size: 14px;
+  touch-action: manipulation;
+}
+.ct button.ct-on,
+.ct-edit button.ct-on {
+  box-shadow: inset 0 0 0 2px #ffcf56;
+  color: #151515;
+  background: #ffdf8f;
+}
+.ct section {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0 10px 1rem;
+}
+.ct article,
+.ct footer > *,
+.ct header,
+.ct nav {
+  width: 100%;
+  max-width: 680px;
+  margin: auto;
+  box-sizing: border-box;
+}
+.ct article .ct-row {
+  padding: 10px 0;
+}
+.ct article small {
+  margin-right: auto;
+  color: #bbb;
+}
+.ct footer {
+  max-height: 42dvh;
+  overflow: auto;
+  border-top: 1px solid #565656;
+}
+.ct footer > .ct-row:first-child {
+  background: #353536;
+}
+.ct-options label {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  gap: 10px;
+  padding: 1px 14px;
+  margin: 0;
+}
+.ct-options input {
+  min-width: 0;
+  height: 31px;
+  flex: 1;
+  accent-color: #ffcf56;
+}
+.ct-options output {
+  width: 3.2em;
+  text-align: right;
+}
+.ct-options small {
+  display: block;
+  padding: 4px 12px 9px;
+  color: #ccc;
+}
+.ct-edit textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+.ct-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  margin: auto;
+  background: #fff;
+  outline: 1px solid #111;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.ct-empty {
+  outline: 2px dashed #999;
+  outline-offset: -3px;
+  background: #f7f6f2;
+}
+.ct-photo {
+  outline: 3px solid #ffcf56;
+}
+.ct-stage img {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+}
+.ct-box {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: black;
+  cursor: move;
+}
+.ct-box svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ct-text {
+  position: absolute;
+  width: max-content;
+  height: max-content;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-orientation: mixed;
+  pointer-events: none;
+}
+.ct-active {
+  outline: 2px solid #2486eb;
+}
+.ct-grip {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  background: radial-gradient(
+    circle,
+    #2486eb 0 6px,
+    white 6px 8px,
+    transparent 8px
+  );
+  transform: translate(-50%, -50%);
+  top: 100%;
+  left: 100%;
+  cursor: nwse-resize;
+}
+.ct-x {
+  top: 50%;
+  cursor: ew-resize;
+}
+.ct-y {
+  left: 50%;
+  cursor: ns-resize;
+}
+.ct-drag {
+  touch-action: none;
+}
+@media (max-width: 375px) {
+  .header-inner button,
+  .ct header button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .ct header {
+    gap: 3px;
+  }
+}
+
+.ct header strong {
+  flex: none;
+  font-size: 14px;
+}
+.ct footer:has(> button) {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+}
+.ct footer > button {
+  width: auto;
+}
+.ct header button,
+.ct-row button {
+  width: auto;
+}
+.ct header small {
+  font-size: 10px;
+}
+.ct-save a {
+  color: #a7d7ff;
+  display: block;
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid;
+  border-radius: 6px;
+  text-align: center;
+}
+
+/* The script and the continuous reader share one scroll container. */
+.script-display-options {
+  grid-template-columns: minmax(0,1fr) repeat(3,max-content);
+}
+.script-display-options > button { padding-inline: .45rem }
+.ct-inline {
+  grid-column: 2 / -1;
+  min-width: 0;
+  width: 100%;
+  padding: .55rem .38rem .25rem 0;
+}
+/* Keep the script readable and give its corresponding conte a compact right column. */
+[data-conte-view=inline][data-script-mode=line][data-script-memos=off] .script-panel:has(>.ct-inline:not([hidden])) {
+  grid-template-columns: .75rem minmax(0,1fr) minmax(0,min(34%,16rem));
+  column-gap: .3rem;
+}
+[data-conte-view=inline][data-script-mode=line][data-script-memos=off] .ct-inline {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+  box-sizing: border-box;
+  padding: 0;
+}
+.ct-inline .ct-box { pointer-events: none }
+.ct-inline .ct-stage:focus-visible { outline: 2px solid var(--selection) }
+.ct-inline .ct-attach {
+  border: 1px dashed #858585;
+  background: transparent;
+  width: 100%;
+  min-height: 44px;
+  font-size: .84rem;
+  color: var(--muted);
+  touch-action: pan-y;
+}
+[data-conte-view=only] :is(.panel-fields,.panel-memo,.panel-boundary,
+ .page-warning,.page-menu,.page-image,.balloon-count,.panel-number,
+ .editor-toolbar,#display-memos,#display-conte,#line-characters,#memo-badge-guide) {
+  display:none !important;
+}
+[data-conte-view=only] .script-display-options { grid-template-columns: minmax(0,1fr) }
+[data-conte-view=only] .script-panel { display:block; min-width:0 }
+[data-conte-view=only] .ct-inline { padding:0 }
+[data-conte-view=only] .page-frame {
+  padding:0;
+  border:0;
+  background:transparent;
+}
+[data-conte-view=only] .page-head {
+  position:static;
+  transform:none;
+  height:1.65rem;
+  font-size:.8rem;
+}
+[data-conte-view=only] .page-list { gap:.65rem }
+[data-conte-view=only] .page-entries { gap:8px }
+[data-conte-view=only] .script-panel:not(:has(.ct-stage)) { display:none }
+[data-conte-view=only] .page-frame:not(:has(.ct-stage)) { display:none }
+[data-conte-view=only] #page-list:not(:has(.ct-stage))::after {
+  content:"添付済みのコンテはありません。脚本面で「コンテ ON」にして画像を添付してください。";
+  display:block;
+  margin:18vh 1rem;
+  line-height:1.85;
+  color:var(--muted);
+}
+@media (max-width: 390px) {
+  .header-inner button { padding-inline:.24rem; font-size:13px }
+  .script-display-options > button { padding-inline:.34rem; font-size:13px }
+}
+
+/* Common attachment dialog for an image from either Files or the clipboard. */
+.ct-image-hint { display:block; padding: .2rem 14px 0; color:#ddd }
+.ct-editor-attach { min-height:44px !important }
+.ct-attach-actions { display:flex; flex-wrap:wrap; gap:.5rem }
+.ct-attach-actions > button { flex:1 1 10rem; min-width:0 }
+.ct-attach-actions > button[hidden] { display:none }
+.ct-paste-dialog {
+  width:min(27rem,calc(100vw - 2rem)); box-sizing:border-box;
+  overflow-wrap:anywhere;
+}
+.ct-paste-dialog :is(button,.ct-paste-input) { min-height:44px }
+.ct-paste-input {
+  display:flex; align-items:center; padding:.55rem .7rem; margin-top:.5rem;
+  border:1px dashed currentColor; border-radius:.4rem; font-size:16px;
+  user-select:text; -webkit-user-select:text;
+}
+.ct-paste-status { min-height:1.3em; font-size:.85rem; margin-block:.4rem }
+
+.ct .ct-pager {display:flex;align-items:center;justify-content:center;gap:0;position:relative;min-height:50px;touch-action:pan-y;user-select:none;-webkit-user-select:none;margin-top:5px;color:#ccc;font-size:12px}
+.ct .ct-pager span:first-child {position:absolute;left:10px;font-variant-numeric:tabular-nums}
+.ct .ct-pager span:last-child {position:absolute;right:8px}
+.ct .ct-pager button {width:44px;height:44px;display:grid;place-items:center;border:none;background:none;box-shadow:none;padding:0;touch-action:pan-y}
+.ct .ct-pager button::after {content:"";border-radius:9px;background:#858585;width:9px;height:9px}
+.ct .ct-pager button[aria-pressed=true]::after {background:var(--selection,#89caff);width:19px}
+.ct .ct-vacant {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;border-radius:8px;outline:1px dashed #969696;outline-offset:-2px;color:#ddd;background:#343434}
+.ct .ct-vacant button {background:var(--selection,#89caff);color:#171717;padding-inline:18px;touch-action:pan-y}
+.ct article {overflow-x:clip}
+.ct footer:empty {display:none}
+.ct[open]:has(.ct-pager) {grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.ct .ct-pager {width:100%;max-width:680px;margin:0 auto}
+.ct section {container-type:size;min-height:0}
+.ct:has(.ct-pager) section {padding-bottom:0}
+.ct .ct-pager {z-index:1;align-self:start}
+
+[data-conte-view=inline] .ct-inline {
+  touch-action:pan-y pinch-zoom;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+  overflow-anchor:none;
+}
+.ct-inline .ct-stage img { -webkit-user-drag:none; pointer-events:none }
+.ct-inline .ct-candidates {display:flex;align-items:center;justify-content:center;gap:0}
+.ct-inline .ct-candidates button {
+  display:grid;place-items:center;width:42px;min-width:0;min-height:36px;
+  padding:0;background:transparent;border:none;touch-action:pan-y pinch-zoom
+}
+.ct-candidates button::after {
+  content:"";width:8px;height:8px;border-radius:8px;background:#858585
+}
+.ct-candidates button[aria-pressed=true]::after {width:17px;background:var(--selection,#89caff)}
+.ct-inline .ct-attach {display:grid;place-items:center;white-space:normal;line-height:1.35;padding:4px}
+
+.ct-font[open] {
+  width: min(94vw, 400px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid #626466;
+  background: #28292b;
+  color: #f3f3f3;
+  font-size: 15px;
+  text-align: left;
+}
+.ct-font::backdrop { background: #0009 }
+.ct-font header, .ct-font-actions, .ct-faces {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+.ct-font header { margin-bottom:14px }
+.ct-font button { min-height:42px; margin:0; border-radius:8px }
+.ct-font .ct-faces { display:grid; grid-template-columns:1fr 1fr; margin:6px 0 16px }
+.ct-font .ct-faces button { width:100% }
+.ct-font section { padding-top:15px; border-top:1px solid #555 }
+.ct-font p { font-size:14px; line-height:1.55; margin:8px 0; overflow-wrap:anywhere }
+.ct-font p:empty { display:none }
+.ct-font a { color:#9dd2ff; display:block; margin:8px 0 14px }
+.ct-font small { display:block; font-size:12px; color:#c2c2c2; margin:8px 0 }
+.ct-font .ct-register { width:100% }
+.ct-font .ct-sample { background:white; color:black; padding:12px 4px; font-size:21px; text-align:center; border-radius:8px; margin:12px 0 }
+.ct-font label { display:flex; align-items:center; gap:6px; min-height:36px; font-size:14px }
+.ct-font label input { width:20px; height:20px; accent-color:#ffdf8f }
+.ct-font .ct-use { flex:1 }
+.ct-font [role=status], .ct-font .ct-missing { color:#ffdf8f }
+.ct-font .ct-missing { padding:0 0 6px }
+.ct-font-button { max-width:14em; text-overflow:ellipsis; overflow:hidden }
+
+
+/* The picture stays cropped. Only the lettering, outline and tail can
+   leave their stage, and only upwards into the directly preceding panel. */
+.ct-stage.ct-bridge { overflow:visible }
+.ct-image-clip { position:absolute; inset:0; overflow:hidden; pointer-events:none }
+[data-conte-view=only] .page-entries {
+  --ct-gap:8px;
+  gap:var(--ct-gap);
+  overflow:clip;
+  isolation:isolate;
+  overflow-clip-margin:1px;
+}
+[data-conte-view=only] .ct-bridge {
+  clip-path:inset(calc(var(--ct-up) - var(--ct-gap)) -1px -1px);
+}
+[data-conte-view=only] .ct-inline .ct-box { pointer-events:auto; cursor:pointer }
+[data-conte-view=only] .ct-inline .ct-box svg path,
+.ct-joint .ct-bridge .ct-box svg path { pointer-events:visiblePainted }
+.ct-joint { width:100%; margin:auto; isolation:isolate; overflow:hidden; background:#424244 }
+.ct-context { position:relative; overflow:hidden; margin-bottom:8px; pointer-events:none }
+.ct-context .ct-stage { position:absolute; bottom:0; left:0 }
+
+
+[data-conte-view=only] .page-entries, .ct-joint { position:relative }
+
+/* Hand tool in the single-panel editor only. List pages still scroll. */
+.ct:has(.ct-single) section { overflow:hidden; padding:0 }
+.ct article.ct-single { height:100%; max-width:none; display:flex; flex-direction:column; overflow:hidden }
+.ct-single > .ct-row { width:calc(100% - 20px); max-width:680px; margin:0 auto; flex:none; box-sizing:border-box }
+.ct-window { display:flex; align-items:center; justify-content:center; min-height:0; flex:1; position:relative; overflow:hidden; isolation:isolate; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+.ct-board { width:calc(100% - 20px); max-width:680px; flex:none; transform-origin:center }
+.ct-window .ct-stage { cursor:grab; touch-action:none }
+.ct-window .ct-photo { cursor:move }
+.ct-window.ct-moving, .ct-window.ct-moving * { cursor:grabbing }
+.ct-window .ct-box { pointer-events:none }
+.ct-window .ct-box svg path { pointer-events:visiblePainted }
+.ct-window .ct-box svg:empty + .ct-text { pointer-events:auto }
+.ct-window .ct-grip { pointer-events:auto; transform:translate(-50%,-50%) scale(var(--ct-inverse,1)) }
+.ct:has(.ct-single) .ct-pager { justify-content:space-between; padding:0 8px; box-sizing:border-box }
+.ct:has(.ct-single) .ct-pager > span { position:static; margin-left:4px }
+.ct:has(.ct-single) .ct-pager > span:last-of-type { margin-right:auto; font-size:11px }
+.ct .ct-zoom { display:flex; align-items:center; gap:1px; font-variant-numeric:tabular-nums }
+.ct .ct-zoom button { color:#f0f1f2; font-size:21px; border-radius:9px; touch-action:manipulation }
+.ct .ct-zoom button::after { content:none }
+.ct .ct-zoom button:last-child { background:#424447; width:50px; height:36px; font-size:14px; margin-left:3px }
+.ct .ct-zoom output { font-size:13px; text-align:center; min-width:39px }
+.ct .ct-zoom button:active { background:#666 }
+@media(max-width:420px) {
+  .ct:has(.ct-single) .ct-pager > span:last-of-type { display:none }
+  .ct .ct-zoom { margin-left:auto }
+}
+@media(max-width:341px) {
+  .ct .ct-zoom button {width:36px}
+  .ct:has(.ct-single) .ct-pager > span:first-child {display:none}
+}
