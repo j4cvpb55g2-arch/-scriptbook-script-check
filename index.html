@@ -18,6 +18,11 @@
       /* The size badge follows the existing 「札を隠す／札を表示」 setting. */
       [data-memo-camera-hidden] .memo-size { display: none; }
       .memo-input:not(:focus) { font-size: .875rem; }
+      /* Give the page strip all reclaimed space; the memo toggle remains a single line. */
+      #script-display-options > #display-memos {
+        inline-size: 4rem;
+        padding-inline: 2px;
+      }
     </style>
   </head>
   <body>
