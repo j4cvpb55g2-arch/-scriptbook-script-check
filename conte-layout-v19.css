@@ -1,0 +1,70 @@
+/* Webtoon placement shares the reading surface. Inactive pages use v15 flow. */
+[data-conte-view=only] #script-display-options { grid-template-columns:minmax(0,1fr) auto }
+#ct-layout-open { display:inline-flex; align-items:center; gap:6px }
+#ct-layout-open[hidden], .cl-tools[hidden] { display:none!important }
+#ct-layout-open::before { content:"";width:13px;height:11px;border:1.5px dashed currentColor;border-radius:2px }
+#ct-layout-open[aria-pressed=true],.cl-tools button[aria-pressed=true] { background:var(--selection,#89caff);color:#16222b;border-color:transparent }
+[data-conte-view=only] .cl-page { display:block; width:100%; position:relative; overflow:clip; isolation:isolate; min-height:0; margin:0; padding:0; box-sizing:border-box }
+[data-conte-view=only] .cl-page .cl-item { position:absolute; top:0; margin:var(--cl-y) 0 0; left:var(--cl-x); width:var(--cl-w); padding:0; box-sizing:border-box }
+.cl-page .ct-image-clip { pointer-events:auto; background:white; z-index:var(--cl-stack);outline:1px solid #171717 }
+.cl-page .ct-contours { z-index:900!important }
+.cl-editing .cl-page {
+  background-color:#282c30;
+  background-image:radial-gradient(circle at center,#42474c .9px,transparent 1px);
+  background-size:15px 15px; box-shadow:inset 0 0 0 1px #565b60;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+.cl-editing .cl-item::before,.cl-editing .cl-item::after,.cl-guide,.cl-proof {
+  position:absolute;pointer-events:none;box-sizing:border-box;z-index:10000;
+}
+.cl-editing .cl-item::before {
+  content:attr(data-panel-number); left:5px;top:5px;
+  min-width:23px;line-height:23px; font:600 12px/23px system-ui;
+  text-align:center; color:white; background:#24282ee8; border-radius:6px;
+}
+.cl-editing .cl-selected::before {color:#09263e;background:#90d3ff}
+.cl-editing .cl-item.cl-selected::after {content:"";inset:0;outline:3px solid #84ceff;outline-offset:-1px}
+.cl-editing .cl-transform,.cl-editing .cl-transform * { touch-action:none!important;cursor:move!important }
+.cl-guide {border:1px dashed #fff;box-shadow:0 0 0 1px #0006;z-index:11000}
+.cl-proof {background:#6ecbff55;border:3px solid #9ee0ff;z-index:11001;display:grid;place-items:center}
+.cl-proof::before { content:attr(data-zoom);background:#152c42ed;color:#e7f6ff;padding:4px 8px;border-radius:6px;font:600 13px system-ui }
+.cl-tools {grid-row:3; background:var(--chrome,#353535); padding:6px max(9px,env(safe-area-inset-left)) max(9px,env(safe-area-inset-bottom));border-top:1px solid #5e6063;color:#f5f6f7}
+.cl-tools>* {max-width:43rem; margin:0 auto}
+.cl-hint {font:12px/1.6 system-ui;color:#c8dce8;padding:0 2px 1px}
+.cl-row {display:flex;align-items:center;gap:5px;margin-top:5px}
+.cl-tools :is(select,button) {min-width:0;min-height:40px; width:auto;padding:4px 7px;font:500 14px system-ui;flex:1;white-space:nowrap;touch-action:manipulation}
+.cl-tools select {flex:1.7;background:#27292a;color:white;border:1px solid #787b7f;border-radius:6px;font-size:16px}
+.cl-tools .cl-row:last-child button {flex:auto}
+@media(max-width:360px){ .cl-tools button {font-size:12px;padding-inline:4px} .cl-hint{font-size:11px} }
+
+
+/* Real panel, not a detached drawing rectangle. Handles sit inside edges so
+   they are reachable on a phone even when a panel spans the page width. */
+.cl-editing .cl-transform .ct-image-clip {z-index:var(--cl-drag-stack,var(--cl-stack))}
+.cl-handles {position:absolute;inset:0;z-index:12000;pointer-events:none}
+.cl-handle {position:absolute;width:32px;height:32px;pointer-events:auto;touch-action:none}
+.cl-handle::before {content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:10px;height:10px;border:1px solid #2d719d;background:#f4fbff;border-radius:2px;box-shadow:0 0 0 1px #84ceff}
+.cl-handle.cl-nw {top:0;left:0;cursor:nwse-resize!important}
+.cl-handle.cl-n {top:0;left:50%;transform:translateX(-50%);cursor:ns-resize!important}
+.cl-handle.cl-ne {top:0;right:0;cursor:nesw-resize!important}
+.cl-handle.cl-w {top:50%;left:0;transform:translateY(-50%);cursor:ew-resize!important}
+.cl-handle.cl-e {top:50%;right:0;transform:translateY(-50%);cursor:ew-resize!important}
+.cl-handle.cl-sw {bottom:0;left:0;cursor:nesw-resize!important}
+.cl-handle.cl-s {bottom:0;left:50%;transform:translateX(-50%);cursor:ns-resize!important}
+.cl-handle.cl-se {bottom:0;right:0;cursor:nwse-resize!important}
+.cl-editing .cl-transform::before {left:36px;top:5px}
+
+/* Larger invisible corner hit areas, with small markers at the same corner
+   offset. Cap width/height on very small panels to leave each handle distinct. */
+.cl-handle:is(.cl-nw,.cl-ne,.cl-sw,.cl-se) {
+  width:min(48px,43%); height:min(48px,43%); z-index:1;
+}
+.cl-handle:is(.cl-nw,.cl-sw)::before {left:min(16px,50%)}
+.cl-handle:is(.cl-ne,.cl-se)::before {left:max(calc(100% - 16px),50%)}
+.cl-handle:is(.cl-nw,.cl-ne)::before {top:min(16px,50%)}
+.cl-handle:is(.cl-sw,.cl-se)::before {top:max(calc(100% - 16px),50%)}
+
+/* A continuous vertical reading strip. Page headings remain in placement
+   mode and in the script view; page selection tabs are always available. */
+[data-conte-view=only]:not(.cl-editing) .page-list {gap:8px}
+[data-conte-view=only]:not(.cl-editing) .page-head {display:none}
