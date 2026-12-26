@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#474747" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>脚本帳</title>
+    <link rel="stylesheet" crossorigin href="./script-editor-DphTlRO_.css">
+    <link rel="stylesheet" href="./scriptbook-field-kinds-39965ef134.css">
+    <link rel="stylesheet" href="./page-image.css">
+    <link rel="stylesheet" href="./conte-edit-20261223-v12.css">
+    <link rel="stylesheet" href="./conte-layout-v20.css">
+    <style>
+      /* The size badge follows the existing 「札を隠す／札を表示」 setting. */
+      [data-memo-camera-hidden] .memo-size { display: none; }
+      .memo-input:not(:focus) { font-size: .875rem; }
+      /* Give the page strip all reclaimed space; the memo toggle remains a single line. */
+      #script-display-options > #display-memos {
+        inline-size: 4rem;
+        padding-inline: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="editor-shell" class="editor-shell" data-script-mode="line" data-memo-camera-hidden>
+      <header class="editor-header">
+        <div class="header-inner">
+          <div class="work-heading">
+            <h1>
+              <button id="work-menu" type="button" aria-haspopup="dialog" aria-describedby="storage-state" disabled>
+                <span id="current-work-name">作品なし</span>
+                <span class="visually-hidden"> 作品管理</span>
+              </button>
+            </h1>
+            <span id="storage-indicator" class="storage-indicator" data-state="restoring" role="status">
+              <span id="storage-state" class="visually-hidden">端末のデータを確認中…</span>
+            </span>
+          </div>
+          <nav id="face-switch" class="view-switch" aria-label="画面の切り替え" hidden>
+            <button id="script-face-button" type="button" aria-pressed="true">脚本面</button>
+            <button id="conte-only" type="button" aria-pressed="false">コンテのみ</button>
+            <button id="name-face-button" type="button" aria-pressed="false" disabled>ネーム面</button>
+          </nav>
+          <button id="settings-open" type="button" disabled>設定</button>
+        </div>
+        <div id="script-display-options" class="script-display-options" hidden>
+          <nav id="script-pages" class="script-pages" aria-label="脚本のページ"></nav>
+          <button id="display-memos" type="button" aria-pressed="true">メモ ON</button>
+          <button id="display-conte" type="button" aria-pressed="false">コンテ OFF</button>
+          <button id="line-characters" type="button" aria-haspopup="dialog">話者</button>
+        </div>
+        <div class="local-storage">
+          <div id="storage-error-line" class="storage-line" hidden>
+            <p id="storage-error" class="storage-error" role="alert"></p>
+            <button id="storage-retry" type="button" hidden>保存を再試行</button>
+          </div>
+          <p id="storage-protection" role="status" hidden></p>
+        </div>
+        <div id="home-guide" class="home-guide" hidden>
+          <p>iPhoneでは、Safariの「共有」から「ホーム画面に追加」を選んでください。「ウェブアプリとして開く」が表示されたらオンにし、「追加」を押してホーム画面から開きます。</p>
+          <button id="home-guide-close" type="button">閉じる</button>
+        </div>
+      </header>
+
+      <main id="script-scroll" class="script-scroll" aria-label="脚本面">
+        <div id="page-list" class="page-list"></div>
+        <div id="empty-state" class="empty-state">
+          <button id="empty-action" type="button" disabled>作品を作成</button>
+        </div>
+      </main>
+
+      <main id="name-face" class="name-face" aria-label="ネーム面" hidden>
+        <nav id="name-pages" class="name-pages" dir="rtl" aria-label="ネーム面のページ"></nav>
+        <div id="name-stage" class="name-stage">
+          <div id="name-paper" class="name-paper">
+            <div class="name-image-area">
+              <img id="name-image-preview" alt="" hidden />
+              <button id="name-image-add" type="button" aria-haspopup="dialog" hidden>画像を貼る</button>
+            </div>
+          </div>
+        </div>
+        <div id="name-image-actions" class="name-image-actions" hidden>
+          <p id="name-image-status" role="status" hidden></p>
+          <button id="name-image-replace" type="button" aria-haspopup="dialog" hidden>差し替え</button>
+          <button id="name-page-copy" type="button" hidden>画像をコピー</button>
+        </div>
+      </main>
+
+      <footer id="editor-toolbar" class="editor-toolbar" aria-label="脚本の操作" hidden>
+        <div class="toolbar-inner">
+          <span id="held-content" role="status" hidden></span>
+          <div id="edit-tools" class="button-row" aria-label="編集の操作">
+            <button id="edit-history" type="button" data-flick aria-label="取り消し。右へ滑らせるとやり直し" aria-keyshortcuts="ArrowRight" disabled>↶</button>
+            <button id="edit-clip" type="button" data-flick aria-label="切取・複写・貼付" disabled>✂︎</button>
+          </div>
+          <div id="boundary-tools" class="button-row" aria-label="境界線の操作" hidden>
+            <button id="boundary-up" type="button" aria-label="境界線を上へ">▲</button>
+            <button id="boundary-down" type="button" aria-label="境界線を下へ">▼</button>
+            <button id="boundary-delete" type="button" aria-label="境界線を削除">削除</button>
+          </div>
+          <button id="copy-page" type="button" hidden>台詞をコピー</button>
+          <span id="editor-status" role="status" class="visually-hidden"></span>
+        </div>
+      </footer>
+    </div>
+
+    <div id="flick-guide" aria-hidden="true" hidden></div>
+
+    <dialog id="name-image-dialog" aria-labelledby="name-image-title">
+      <h2 id="name-image-title">画像を貼る</h2>
+      <div class="dialog-actions">
+        <button id="name-image-paste" type="button" hidden>クリップボードから貼る</button>
+        <button id="name-image-choose" type="button">写真／ファイルから選ぶ</button>
+        <input id="name-image-file" type="file" accept="image/*" hidden />
+      </div>
+      <p id="name-image-feedback" aria-live="polite" hidden></p>
+      <form method="dialog"><button id="name-image-close" type="submit">閉じる</button></form>
+    </dialog>
+
+    <dialog id="character-dialog" aria-labelledby="character-title">
+      <form id="character-form">
+        <h2 id="character-title">話者の設定</h2>
+        <div class="character-registration">
+          <label>登録済みの話者 <select id="character-list"></select></label>
+          <button id="character-delete" class="destructive" type="button" hidden>削除</button>
+        </div>
+        <label>キャラクター名 <input id="character-name" type="text" autocomplete="off" required /></label>
+        <label>略称（任意） <input id="character-abbreviation" type="text" autocomplete="off" /></label>
+        <label>表示位置
+          <select id="character-side" required>
+            <option value="">選ぶ</option>
+            <option value="left">左</option>
+            <option value="right">右</option>
+          </select>
+        </label>
+        <fieldset class="character-palette">
+          <legend>丸札の背景色</legend>
+          <div id="character-colors" class="character-colors">
+            <label class="character-color-choice character-color-default">
+              <input class="visually-hidden" type="radio" name="character-color" value="" checked />
+              <span>既定の灰色</span>
+            </label>
+          </div>
+        </fieldset>
+        <div class="button-row">
+          <button id="character-save" type="submit">保存</button>
+          <button id="character-cancel" type="button">キャンセル</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="work-dialog" aria-labelledby="work-dialog-title">
+      <h2 id="work-dialog-title">作品管理</h2>
+      <label>作品の切替 <select id="work-select" disabled></select></label>
+      <div class="dialog-actions">
+        <button id="work-create" type="button">作品を作成</button>
+        <button id="work-rename" type="button">名前を変更</button>
+        <button id="work-delete" class="destructive" type="button">作品を削除</button>
+        <button id="script-export" type="button" disabled>.txtで書き出す</button>
+        <button id="conte-open" type="button">コンテ管理・保存</button>
+        <button id="script-import" type="button">.txtから読み込む</button>
+        <input id="script-file" type="file" accept=".txt,text/plain" hidden />
+      </div>
+      <p class="file-help">.txtで持ち出せるのは脚本です。読み込みは別の作品として追加します。</p>
+      <p id="file-status" role="status" hidden></p>
+      <form method="dialog"><button type="submit">閉じる</button></form>
+    </dialog>
+
+    <dialog id="name-dialog" aria-labelledby="name-title">
+      <form id="name-form">
+        <h2 id="name-title"></h2>
+        <label>作品名 <input id="work-name" type="text" required /></label>
+        <div class="button-row">
+          <button type="submit" id="name-save"></button>
+          <button type="button" id="name-cancel">キャンセル</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="page-dialog" aria-labelledby="page-dialog-title">
+      <h2 id="page-dialog-title">ページ操作</h2>
+      <div class="dialog-actions">
+        <button id="page-add" type="button">次にページを追加</button>
+        <button id="page-up" type="button">ページを上へ</button>
+        <button id="page-down" type="button">ページを下へ</button>
+        <button id="page-delete" class="destructive" type="button">ページを削除</button>
+      </div>
+      <form method="dialog"><button type="submit">閉じる</button></form>
+    </dialog>
+
+    <dialog id="memo-range-dialog" aria-labelledby="memo-range-title">
+      <h2 id="memo-range-title">範囲</h2>
+      <form id="memo-range-form">
+        <fieldset id="memo-range-choices" class="range-choices">
+          <legend class="visually-hidden">カメラの範囲</legend>
+        </fieldset>
+        <label>補足 <input id="memo-range-supplement" type="text" autocomplete="off" /></label>
+        <div class="button-row">
+          <button type="submit">適用</button>
+          <button id="memo-range-cancel" type="button">キャンセル</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <form id="settings-form">
+        <h2 id="settings-title">設定</h2>
+        <label>1ページのフキダシ数 <input id="limit-balloons" type="number" inputmode="numeric" min="1" step="1" required /></label>
+        <label>1行の字数 <input id="limit-characters" type="number" inputmode="numeric" min="1" step="1" required /></label>
+        <label>1フキダシの行数 <input id="limit-lines" type="number" inputmode="numeric" min="1" step="1" required /></label>
+        <label class="checkbox-label"><input id="copy-empty" type="checkbox" /> 台詞コピーに空欄も含める</label>
+        <label>用紙色
+          <select id="name-paper-color">
+            <option value="#FFFFFF">白</option>
+            <option value="#EBE3CC">生成り（#EBE3CC）</option>
+          </select>
+        </label>
+        <label class="checkbox-label"><input id="swap-guide-sides" type="checkbox" /> 基本枠の左右を入れ替える</label>
+        <div class="button-row">
+          <button type="submit">設定を適用</button>
+          <button id="settings-cancel" type="button">キャンセル</button>
+        </div>
+      </form>
+    </dialog>
+  <script defer src="./scriptbook-recovery-check-20261223.js"></script>
+  <script defer src="./scriptbook-compat-v22.js"></script>
+  </body>
+</html>
